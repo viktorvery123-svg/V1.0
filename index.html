@@ -1,244 +1,677 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>TSF — Полигон для тестов</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tactical Squad Fog — Полигон</title>
   <style>
     :root {
-      --bg:#0d1117; --card:#161b22; --line:#2a313c; --txt:#e6edf3;
-      --acc:#d4a017; --pal:#38bdf8; --bea:#fb7185; --arc:#4ade80; --nec:#c084fc;
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f242d;
+      --border: #2c3340;
+      --text: #e6e9ef;
+      --muted: #8b94a5;
+      --accent: #4c8dff;
+      --ok: #2ecc71;
+      --warn: #f1c40f;
+      --err: #ff5c5c;
     }
-    * { box-sizing:border-box; }
-    body { margin:0; padding:8px; background:var(--bg); color:var(--txt); font-family:system-ui,sans-serif; font-size:13px; }
-    .layout { display:flex; flex-direction:column; gap:8px; }
-    canvas { width:100%; height:320px; background:#0b1120; border:1px solid var(--line); border-radius:6px; display:block; }
-    .status { background:var(--card); padding:8px; border-radius:4px; font-family:monospace; font-size:12px; border-left:3px solid var(--acc); }
-    .controls { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-    .hero-toggles { grid-column:span 2; display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; }
-    .hero-btn { padding:8px 2px; border:1px solid var(--line); border-radius:4px; background:var(--card); color:var(--txt); text-align:center; font-size:11px; cursor:pointer; opacity:0.45; user-select:none; }
-    .hero-btn.active { opacity:1; font-weight:bold; }
-    .hero-btn[data-id="paladin"].active { border-color:var(--pal); color:var(--pal); }
-    .hero-btn[data-id="beatrice"].active { border-color:var(--bea); color:var(--bea); }
-    .hero-btn[data-id="archer"].active { border-color:var(--arc); color:var(--arc); }
-    .hero-btn[data-id="necro"].active { border-color:var(--nec); color:var(--nec); }
-    .hero-btn[data-id="yulia"].active { border-color:var(--acc); color:var(--acc); }
-    label { display:flex; flex-direction:column; gap:2px; font-size:11px; color:#8b949e; }
-    input, select { background:var(--card); border:1px solid var(--line); color:var(--txt); padding:6px; border-radius:4px; font-size:13px; }
-    button { background:var(--acc); color:#000; font-weight:bold; padding:12px; border:none; border-radius:4px; font-size:14px; cursor:pointer; grid-column:span 2; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.35;
+      padding: 8px;
+      padding-bottom: 32px;
+    }
+
+    h1, h2 { margin: 0 0 8px 0; font-size: 15px; font-weight: 600; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .row + .row { margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    button, select, input[type="number"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    button { font-weight: 600; cursor: pointer; }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.ok { background: #1e3f2b; border-color: var(--ok); color: #b9f6ca; }
+    button.err { background: #3f1e1e; border-color: var(--err); color: #ffc1c1; }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+    label.inline { flex-direction: row; align-items: center; gap: 6px; color: var(--text); }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 9 / 10;
+      display: block;
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .metric {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+    }
+    .metric .val { font-size: 15px; font-weight: 700; color: var(--text); }
+    .metric .lbl { font-size: 11px; color: var(--muted); }
+
+    .hero-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .hero-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    #consoleLog {
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-err { color: var(--err); }
+    .log-warn { color: var(--warn); }
+    .log-ok { color: var(--ok); }
+    .log-info { color: var(--muted); }
   </style>
 </head>
 <body>
-<div class="layout">
-  <canvas id="arena"></canvas>
-  <div class="status" id="hud">Настрой отряд и жми ЗАПУСК</div>
-  <div class="controls">
-    <div class="hero-toggles">
-      <div class="hero-btn active" data-id="paladin">Паладин</div>
-      <div class="hero-btn active" data-id="beatrice">Беатрис</div>
-      <div class="hero-btn active" data-id="archer">Лучница</div>
-      <div class="hero-btn active" data-id="necro">Некромант</div>
-      <div class="hero-btn active" data-id="yulia">Юлия</div>
+
+  <div class="card">
+    <h1>Tactical Squad Fog — Полигон</h1>
+    <div class="grid-4">
+      <button id="btnStart" class="primary">Старт</button>
+      <button id="btnPause">Пауза</button>
+      <button id="btnStep">Шаг</button>
+      <button id="btnReset" class="err">Сброс</button>
     </div>
-    <label>HP врага
-      <input type="number" id="cfgHp" value="220" step="20">
-    </label>
-    <label>Кол-во врагов
-      <input type="number" id="cfgCount" value="10" step="2">
-    </label>
-    <label>Урон отряда (DPS)
-      <input type="number" id="cfgDps" value="12" step="2">
-    </label>
-    <label>Старт Юлии
-      <select id="cfgJuliaMode">
-        <option value="acolyte">Служительница</option>
-        <option value="sorrow">Ангел смерти</option>
-      </select>
-    </label>
-    <button id="runBtn">ЗАПУСК ТЕСТА</button>
+    <div class="row" style="margin-top:8px;">
+      <span style="font-size:12px;color:var(--muted);">Скорость:</span>
+      <button class="speed-btn active" data-speed="1">1x</button>
+      <button class="speed-btn" data-speed="2">2x</button>
+      <button class="speed-btn" data-speed="5">5x</button>
+      <button class="speed-btn" data-speed="10">10x</button>
+      <button class="speed-btn" data-speed="20">20x</button>
+      <button class="speed-btn" data-speed="30">30x</button>
+    </div>
   </div>
-</div>
 
-<script>
-const canvas = document.getElementById('arena');
-const ctx = canvas.getContext('2d');
-const hud = document.getElementById('hud');
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <span id="statusText" style="font-size:12px;color:var(--muted);">Статус: ожидание</span>
+      <div class="row">
+        <button id="toggleAttack" class="active" style="padding:4px 8px;font-size:12px;">⚔ Атака</button>
+        <button id="toggleVision" class="active" style="padding:4px 8px;font-size:12px;">◉ Обзор</button>
+      </div>
+    </div>
+    <canvas id="simCanvas" width="360" height="400"></canvas>
+  </div>
 
-let heroes = [], enemies = [], particles = [], animId = null, t = 0;
-const activeHeroes = { paladin:true, beatrice:true, archer:true, necro:true, yulia:true };
+  <div class="card">
+    <h2>Отряд и босс</h2>
+    <div class="hero-list" style="margin-bottom:8px;">
+      <label class="inline hero-chip"><span><input type="checkbox" id="hPaladin" checked /> Паладин</span><span id="dpsPaladin" style="color:var(--muted);">0 DPS</span></label>
+      <label class="inline hero-chip"><span><input type="checkbox" id="hBeatrice" checked /> Беатрис</span><span id="dpsBeatrice" style="color:var(--muted);">0 DPS</span></label>
+      <label class="inline hero-chip"><span><input type="checkbox" id="hArcher" checked /> Лучница</span><span id="dpsArcher" style="color:var(--muted);">0 DPS</span></label>
+      <label class="inline hero-chip"><span><input type="checkbox" id="hNecro" checked /> Некромант</span><span id="dpsNecro" style="color:var(--muted);">0 DPS</span></label>
+    </div>
+    <div class="grid-2">
+      <label>
+        Формация
+        <select id="formation">
+          <option value="wedge">Клин</option>
+          <option value="line">Линия</option>
+          <option value="ring">Кольцо</option>
+          <option value="screen">Заслон</option>
+        </select>
+      </label>
+      <label>
+        Тип босса
+        <select id="bossType">
+          <option value="destroyer">Разрушитель</option>
+          <option value="sniper">Снайпер</option>
+          <option value="regen">Регенератор</option>
+        </select>
+      </label>
+      <label>
+        HP босса
+        <input type="number" id="bossHp" value="5000" min="100" step="100" />
+      </label>
+      <label>
+        Атака босса
+        <input type="number" id="bossAtk" value="45" min="1" step="5" />
+      </label>
+    </div>
+  </div>
 
-document.querySelectorAll('.hero-btn').forEach(btn => {
-  btn.onclick = () => {
-    const id = btn.dataset.id;
-    activeHeroes[id] = !activeHeroes[id];
-    btn.classList.toggle('active', activeHeroes[id]);
-  };
-});
+  <div class="card">
+    <h2>Метрики прогона</h2>
+    <div class="metrics">
+      <div class="metric"><div class="val" id="mTime">0.0с</div><div class="lbl">Время</div></div>
+      <div class="metric"><div class="val" id="mDps">0</div><div class="lbl">Общий DPS</div></div>
+      <div class="metric"><div class="val" id="mDmg">0</div><div class="lbl">Всего урона</div></div>
+      <div class="metric"><div class="val" id="mBossHp">5000</div><div class="lbl">HP босса</div></div>
+      <div class="metric"><div class="val" id="mHeal">0</div><div class="lbl">Исцеление</div></div>
+      <div class="metric"><div class="val" id="mAlive">4/4</div><div class="lbl">Живы</div></div>
+    </div>
+    <button id="btnCopyReport" class="ok" style="width:100%;">Копировать отчёт в 1 клик</button>
+  </div>
 
-function resize() {
-  canvas.width = canvas.parentElement.clientWidth || 340;
-  canvas.height = 320;
-}
-window.onresize = resize;
+  <div class="card">
+    <h2>Автопрогон (цепочка)</h2>
+    <div class="grid-2" style="margin-bottom:6px;">
+      <button id="btnBatchRun" class="primary">Запустить все формации</button>
+      <button id="btnBatchCopy" class="ok">Копировать сводку</button>
+    </div>
+    <div id="batchSummary" style="font-family:monospace;font-size:11px;color:var(--muted);white-space:pre-wrap;"></div>
+  </div>
 
-function init() {
-  cancelAnimationFrame(animId);
-  resize();
-  const cx = canvas.width / 2, cy = canvas.height / 2;
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <h2 style="margin:0;">Консоль ошибок</h2>
+      <button id="btnClearLog" style="padding:4px 8px;font-size:12px;">Очистить</button>
+    </div>
+    <div id="consoleLog"></div>
+  </div>
 
-  heroes = [];
-  if (activeHeroes.paladin) heroes.push({ id:'paladin', x:cx-45, y:cy+15, r:14, color:'#38bdf8' });
-  if (activeHeroes.beatrice) heroes.push({ id:'beatrice', x:cx-20, y:cy+45, r:12, color:'#fb7185' });
-  if (activeHeroes.archer) heroes.push({ id:'archer', x:cx+40, y:cy+25, r:11, color:'#4ade80' });
-  if (activeHeroes.necro) heroes.push({ id:'necro', x:cx+20, y:cy+55, r:12, color:'#c084fc' });
-  if (activeHeroes.yulia) {
-    heroes.push({
-      id:'yulia', x:cx, y:cy-15, r:14,
-      form:document.getElementById('cfgJuliaMode').value,
-      hp:450, maxHp:450, energy:170, maxEnergy:170,
-      hoverT:0, hoverOff:10, ultPhase:0, ultTimer:0
+  <script>
+    const logEl = document.getElementById('consoleLog');
+    function addLog(msg, type = 'info') {
+      const line = document.createElement('div');
+      line.className = 'log-' + type;
+      const t = new Date().toLocaleTimeString('ru-RU');
+      line.textContent = `[${t}] ${msg}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    window.onerror = function (message, source, lineno, colno) {
+      addLog(`Ошибка: ${message} (${lineno}:${colno})`, 'err');
+      return false;
+    };
+    window.onunhandledrejection = function (e) {
+      addLog(`Сбой промиса: ${e.reason}`, 'err');
+    };
+    const origError = console.error;
+    console.error = function (...args) {
+      addLog(args.map(a => String(a)).join(' '), 'err');
+      origError.apply(console, args);
+    };
+
+    document.getElementById('btnClearLog').onclick = () => { logEl.innerHTML = ''; };
+
+    window.SIM_STATE = {
+      running: false,
+      speed: 1,
+      showAttack: true,
+      showVision: true,
+      time: 0,
+      totalDmg: 0,
+      totalHeal: 0,
+      bossHp: 5000,
+      alive: '4/4'
+    };
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        SIM_STATE.speed = Number(btn.dataset.speed);
+        addLog(`Скорость: ${SIM_STATE.speed}x`, 'info');
+      };
     });
-  }
 
-  const enemyHp = Number(document.getElementById('cfgHp').value) || 220;
-  const enemyCount = Number(document.getElementById('cfgCount').value) || 10;
+    document.getElementById('toggleAttack').onclick = function () {
+      SIM_STATE.showAttack = !SIM_STATE.showAttack;
+      this.classList.toggle('active', SIM_STATE.showAttack);
+    };
+    document.getElementById('toggleVision').onclick = function () {
+      SIM_STATE.showVision = !SIM_STATE.showVision;
+      this.classList.toggle('active', SIM_STATE.showVision);
+    };
 
-  enemies = [];
-  for (let i = 0; i < enemyCount; i++) {
-    const a = (i / enemyCount) * Math.PI * 2;
-    enemies.push({
-      x: cx + Math.cos(a) * 140,
-      y: cy + Math.sin(a) * 140,
-      r: 10, hp: enemyHp, maxHp: enemyHp, speed: 28
-    });
-  }
+    document.getElementById('btnCopyReport').onclick = async function () {
+      const text = [
+        '=== ОТЧЁТ TACTICAL SQUAD FOG ===',
+        `Формация: ${document.getElementById('formation').value}`,
+        `Босс: ${document.getElementById('bossType').value} | HP: ${document.getElementById('bossHp').value} | Атака: ${document.getElementById('bossAtk').value}`,
+        `Время: ${SIM_STATE.time.toFixed(1)}с | Скорость: ${SIM_STATE.speed}x`,
+        `Урон: ${Math.round(SIM_STATE.totalDmg)} | DPS: ${document.getElementById('mDps').textContent}`,
+        `Исцеление: ${Math.round(SIM_STATE.totalHeal)} | Живы: ${SIM_STATE.alive}`,
+        `Паладин: ${document.getElementById('dpsPaladin').textContent}`,
+        `Беатрис: ${document.getElementById('dpsBeatrice').textContent}`,
+        `Лучница: ${document.getElementById('dpsArcher').textContent}`,
+        `Некромант: ${document.getElementById('dpsNecro').textContent}`
+      ].join('\n');
 
-  particles = [];
-  t = 0;
-  loop();
-}
-
-function getYulia() { return heroes.find(h => h.id === 'yulia'); }
-
-function loop() {
-  const dt = 0.016;
-  t += dt;
-  const dps = Number(document.getElementById('cfgDps').value) || 12;
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Сетка
-  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-  for (let i = 0; i < canvas.width; i += 40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); }
-  for (let i = 0; i < canvas.height; i += 40) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvas.width,i); ctx.stroke(); }
-
-  const y = getYulia();
-
-  // Враги
-  enemies.forEach(e => {
-    let tx = canvas.width / 2, ty = canvas.height / 2;
-    if (y && y.hp > 0) { tx = y.x; ty = y.y; }
-    else if (heroes.length > 0) { tx = heroes[0].x; ty = heroes[0].y; }
-
-    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1;
-    if (d > 26) { e.x += (dx/d)*e.speed*dt; e.y += (dy/d)*e.speed*dt; }
-    e.hp -= dps * dt;
-
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#000'; ctx.fillRect(e.x-10, e.y-16, 20, 3);
-    ctx.fillStyle = '#f87171'; ctx.fillRect(e.x-10, e.y-16, 20*(Math.max(0,e.hp)/e.maxHp), 3);
-  });
-  enemies = enemies.filter(e => e.hp > 0);
-
-  // Герои
-  heroes.forEach(h => {
-    if (h.id === 'yulia') return;
-    ctx.fillStyle = h.color;
-    ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI*2); ctx.fill();
-  });
-
-  // Юлия
-  if (y) {
-    y.hoverT += dt * 3;
-    y.hoverOff = Math.sin(y.hoverT) * 5 + 12;
-
-    if (y.ultPhase === 0 && y.energy >= y.maxEnergy && t > 1.2 && enemies.length > 0) {
-      y.ultPhase = 1; y.ultTimer = 0; y.energy = 0;
-    }
-
-    if (y.ultPhase === 1) {
-      y.ultTimer += dt;
-      if (y.ultTimer >= 0.65) {
-        y.ultPhase = 2; y.ultTimer = 0; y.form = 'sorrow';
-        y.hp = Math.max(50, y.hp - Math.round(y.maxHp * 0.15));
-        enemies.forEach(e => {
-          const dx = e.x - y.x, dy = e.y - y.y, d = Math.hypot(dx, dy) || 1;
-          if (d <= 180) { e.hp -= 120; e.x += (dx/d)*55; e.y += (dy/d)*55; }
-        });
-        for (let i = 0; i < 35; i++) {
-          const a = Math.random()*Math.PI*2, sp = 40+Math.random()*140;
-          particles.push({ x:y.x, y:y.y-y.hoverOff, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0.9 });
-        }
+      try {
+        await navigator.clipboard.writeText(text);
+        addLog('Отчёт скопирован в буфер обмена', 'ok');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        addLog('Отчёт скопирован (резервный метод)', 'ok');
       }
-    } else if (y.ultPhase === 2) {
-      y.ultTimer += dt;
-      if (Math.random() < 0.6) {
-        particles.push({ x:y.x+(Math.random()-0.5)*30, y:y.y-y.hoverOff, vx:(Math.random()-0.5)*30, vy:-30, life:0.7 });
-      }
-      if (y.ultTimer >= 1.2) y.ultPhase = 0;
-    }
-
-    const dy = y.y - y.hoverOff;
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath(); ctx.ellipse(y.x, y.y+6, 14, 6, 0, 0, Math.PI*2); ctx.fill();
-
-    if (y.form === 'acolyte') {
-      ctx.strokeStyle = 'rgba(253,230,138,0.4)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(y.x, y.y+6, 22+Math.sin(y.hoverT)*3, 0, Math.PI*2); ctx.stroke();
-      ctx.fillStyle = '#FEF3C7'; ctx.beginPath(); ctx.arc(y.x, dy, y.r, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#F59E0B'; ctx.stroke();
-    } else {
-      ctx.fillStyle = 'rgba(148,163,184,0.6)';
-      ctx.beginPath(); ctx.moveTo(y.x,dy); ctx.lineTo(y.x-34,dy-18); ctx.lineTo(y.x-22,dy+14); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(y.x,dy); ctx.lineTo(y.x+34,dy-18); ctx.lineTo(y.x+22,dy+14); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#1E293B'; ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(y.x, dy, y.r+2, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-    }
-
-    if (y.ultPhase === 1) {
-      const a = Math.max(0, 1 - y.ultTimer / 0.65);
-      ctx.fillStyle = `rgba(224,242,254,${a*0.9})`;
-      ctx.fillRect(y.x-8, dy-150, 16, 200);
-      ctx.fillRect(y.x-70, dy-60, 140, 14);
-    }
-    if (y.ultPhase === 2) {
-      const p = y.ultTimer / 1.2;
-      ctx.strokeStyle = `rgba(56,189,248,${1-p})`; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(y.x, dy, 20+p*160, 0, Math.PI*2); ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  particles.forEach(p => {
-    p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt;
-    ctx.fillStyle = `rgba(224,242,254,${Math.max(0,p.life)})`;
-    ctx.fillRect(p.x, p.y, 3, 3);
-  });
-  particles = particles.filter(p => p.life > 0);
-
-  hud.textContent = `Время: ${t.toFixed(1)}с | Врагов: ${enemies.length} | Юлия: ${y ? 'HP '+Math.round(y.hp)+' ('+y.form+')' : 'нет'}`;
-
-  if (enemies.length > 0 && t < 30) {
-    animId = requestAnimationFrame(loop);
-  } else {
-    hud.textContent = enemies.length === 0 ? `Победа за ${t.toFixed(1)}с!` : 'Время вышло.';
-  }
-}
-
-document.getElementById('runBtn').onclick = init;
-resize();
-</script>
+    };
+  </script>
 </body>
 </html>
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('statusText');
+
+    const HERO_DEFS = [
+      { id: 'paladin',  cb: 'hPaladin',  dpsEl: 'dpsPaladin',  name: 'Паладин',   color: '#4c8dff', hp: 520, atk: 24, cd: 1.00, range: 52,  vision: 160, heal: 8 },
+      { id: 'beatrice', cb: 'hBeatrice', dpsEl: 'dpsBeatrice', name: 'Беатрис',   color: '#f1c40f', hp: 310, atk: 46, cd: 0.65, range: 48,  vision: 170, heal: 0 },
+      { id: 'archer',   cb: 'hArcher',   dpsEl: 'dpsArcher',   name: 'Лучница',   color: '#2ecc71', hp: 240, atk: 34, cd: 0.55, range: 175, vision: 210, heal: 0 },
+      { id: 'necro',    cb: 'hNecro',    dpsEl: 'dpsNecro',    name: 'Некромант', color: '#a55eea', hp: 270, atk: 28, cd: 0.85, range: 145, vision: 190, heal: 5 }
+    ];
+
+    const FIXED_DT = 1 / 60;
+    const CFG_IDS = ['formation', 'bossType', 'bossHp', 'bossAtk', 'hPaladin', 'hBeatrice', 'hArcher', 'hNecro'];
+
+    let accumulator = 0;
+    let lastFrameTime = 0;
+    let heroes = [];
+    let boss = null;
+    let shots = [];
+    let batchQueue = [];
+    let batchResults = [];
+    let batchRunning = false;
+
+    function getFormations() {
+      const cx = canvas.width / 2;
+      const by = canvas.height - 85;
+      const type = document.getElementById('formation').value;
+      if (type === 'line') {
+        return [{ x: cx - 78, y: by }, { x: cx - 26, y: by }, { x: cx + 26, y: by }, { x: cx + 78, y: by }];
+      }
+      if (type === 'ring') {
+        return [{ x: cx, y: by - 45 }, { x: cx - 55, y: by }, { x: cx + 55, y: by }, { x: cx, y: by + 40 }];
+      }
+      if (type === 'screen') {
+        return [{ x: cx, y: by - 55 }, { x: cx - 55, y: by - 20 }, { x: cx + 55, y: by + 10 }, { x: cx, y: by + 35 }];
+      }
+      return [{ x: cx, y: by - 45 }, { x: cx - 45, y: by - 5 }, { x: cx + 45, y: by - 5 }, { x: cx, y: by + 35 }];
+    }
+
+    function resetSim() {
+      const spots = getFormations();
+      heroes = [];
+      HERO_DEFS.forEach((def, i) => {
+        if (!document.getElementById(def.cb).checked) return;
+        heroes.push({
+          ...def,
+          x: spots[i].x,
+          y: spots[i].y,
+          maxHp: def.hp,
+          curHp: def.hp,
+          timer: 0,
+          dmgDone: 0,
+          alive: true
+        });
+      });
+
+      const bType = document.getElementById('bossType').value;
+      const bHp = Math.max(100, Number(document.getElementById('bossHp').value) || 5000);
+      const bAtk = Math.max(1, Number(document.getElementById('bossAtk').value) || 45);
+      boss = {
+        type: bType,
+        x: canvas.width / 2,
+        y: 85,
+        maxHp: bHp,
+        curHp: bHp,
+        atk: bAtk,
+        range: bType === 'sniper' ? 230 : 75,
+        vision: 280,
+        cd: bType === 'sniper' ? 1.4 : 1.1,
+        timer: 0,
+        alive: true
+      };
+
+      shots = [];
+      SIM_STATE.time = 0;
+      SIM_STATE.totalDmg = 0;
+      SIM_STATE.totalHeal = 0;
+      SIM_STATE.bossHp = bHp;
+      SIM_STATE.running = false;
+      accumulator = 0;
+
+      updateUI();
+      draw();
+      statusEl.textContent = 'Статус: готов к старту';
+    }
+
+    function finishRound(result) {
+      SIM_STATE.running = false;
+      const t = Math.max(0.001, SIM_STATE.time);
+      const dps = Math.round(SIM_STATE.totalDmg / t);
+      const aliveCount = heroes.filter(h => h.alive).length;
+      const msg = `${result} | ${SIM_STATE.time.toFixed(1)}с | DPS: ${dps} | Живы: ${aliveCount}/${heroes.length}`;
+      statusEl.textContent = `Статус: ${result}`;
+      addLog(msg, result === 'Победа' ? 'ok' : 'err');
+
+      if (batchRunning) {
+        batchResults.push({
+          formation: document.getElementById('formation').value,
+          bossType: document.getElementById('bossType').value,
+          result,
+          time: SIM_STATE.time.toFixed(1),
+          dps,
+          alive: `${aliveCount}/${heroes.length}`
+        });
+        runNextBatchItem();
+      }
+    }
+
+    function stepPhysics(dt) {
+      if (!boss || !boss.alive) return;
+      const aliveHeroes = heroes.filter(h => h.alive);
+      if (aliveHeroes.length === 0) {
+        finishRound('Поражение');
+        return;
+      }
+
+      SIM_STATE.time += dt;
+
+      if (boss.type === 'regen') {
+        boss.curHp = Math.min(boss.maxHp, boss.curHp + boss.maxHp * 0.008 * dt);
+      }
+
+      for (const h of aliveHeroes) {
+        const dx = boss.x - h.x;
+        const dy = boss.y - h.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > h.range) {
+          const move = 55 * dt;
+          h.x += (dx / dist) * move;
+          h.y += (dy / dist) * move;
+        } else {
+          h.timer -= dt;
+          if (h.timer <= 0) {
+            h.timer = h.cd;
+            boss.curHp = Math.max(0, boss.curHp - h.atk);
+            h.dmgDone += h.atk;
+            SIM_STATE.totalDmg += h.atk;
+            shots.push({ x1: h.x, y1: h.y, x2: boss.x, y2: boss.y, color: h.color, life: 0.14 });
+            if (h.heal > 0 && h.curHp < h.maxHp) {
+              const restored = Math.min(h.heal, h.maxHp - h.curHp);
+              h.curHp += restored;
+              SIM_STATE.totalHeal += restored;
+            }
+          }
+        }
+      }
+
+      if (boss.curHp <= 0) {
+        boss.alive = false;
+        SIM_STATE.bossHp = 0;
+        finishRound('Победа');
+        return;
+      }
+
+      let target = aliveHeroes[0];
+      let minDist = Math.hypot(target.x - boss.x, target.y - boss.y);
+      for (const h of aliveHeroes) {
+        const d = Math.hypot(h.x - boss.x, h.y - boss.y);
+        if (d < minDist) { minDist = d; target = h; }
+      }
+
+      boss.timer -= dt;
+      if (minDist <= boss.range && boss.timer <= 0) {
+        boss.timer = boss.cd;
+        const dmg = boss.type === 'destroyer' ? boss.atk * 1.15 : boss.atk;
+        target.curHp = Math.max(0, target.curHp - dmg);
+        shots.push({ x1: boss.x, y1: boss.y, x2: target.x, y2: target.y, color: '#ff5c5c', life: 0.18 });
+        if (target.curHp <= 0) {
+          target.alive = false;
+          addLog(`${target.name} выбыл на ${SIM_STATE.time.toFixed(1)}с`, 'warn');
+        }
+      }
+
+      shots = shots.filter(s => { s.life -= dt; return s.life > 0; });
+      SIM_STATE.bossHp = Math.round(boss.curHp);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 36) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      for (const s of shots) {
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = Math.max(0.15, s.life * 5);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      if (boss) {
+        if (SIM_STATE.showVision) {
+          ctx.strokeStyle = 'rgba(255,92,92,0.14)';
+          ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.vision, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (SIM_STATE.showAttack) {
+          ctx.strokeStyle = 'rgba(255,92,92,0.35)';
+          ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.range, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = boss.alive ? '#ff5c5c' : '#555';
+        ctx.beginPath(); ctx.arc(boss.x, boss.y, 18, 0, Math.PI * 2); ctx.fill();
+        const bw = 70, bx = boss.x - bw / 2, by = boss.y - 28;
+        ctx.fillStyle = '#2c3340'; ctx.fillRect(bx, by, bw, 6);
+        ctx.fillStyle = '#ff5c5c'; ctx.fillRect(bx, by, bw * (boss.curHp / boss.maxHp), 6);
+      }
+
+      for (const h of heroes) {
+        if (SIM_STATE.showVision && h.alive) {
+          ctx.strokeStyle = 'rgba(76,141,255,0.12)';
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.vision, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (SIM_STATE.showAttack && h.alive) {
+          ctx.strokeStyle = 'rgba(46,204,113,0.28)';
+          ctx.beginPath(); ctx.arc(h.x, h.y, h.range, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = h.alive ? h.color : '#444';
+        ctx.beginPath(); ctx.arc(h.x, h.y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2c3340'; ctx.fillRect(h.x - 14, h.y - 18, 28, 4);
+        ctx.fillStyle = '#2ecc71'; ctx.fillRect(h.x - 14, h.y - 18, 28 * (h.curHp / h.maxHp), 4);
+      }
+    }
+
+    function updateUI() {
+      const t = Math.max(0.001, SIM_STATE.time);
+      document.getElementById('mTime').textContent = SIM_STATE.time.toFixed(1) + 'с';
+      document.getElementById('mDps').textContent = Math.round(SIM_STATE.totalDmg / t);
+      document.getElementById('mDmg').textContent = Math.round(SIM_STATE.totalDmg);
+      document.getElementById('mBossHp').textContent = SIM_STATE.bossHp;
+      document.getElementById('mHeal').textContent = Math.round(SIM_STATE.totalHeal);
+      const aliveCount = heroes.filter(h => h.alive).length;
+      SIM_STATE.alive = `${aliveCount}/${heroes.length}`;
+      document.getElementById('mAlive').textContent = SIM_STATE.alive;
+
+      HERO_DEFS.forEach(def => {
+        const h = heroes.find(x => x.id === def.id);
+        document.getElementById(def.dpsEl).textContent = h ? `${Math.round(h.dmgDone / t)} DPS` : 'выкл';
+      });
+    }
+
+    function loop(now) {
+      if (!lastFrameTime) lastFrameTime = now;
+      const realDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (SIM_STATE.running) {
+        accumulator += realDt * SIM_STATE.speed;
+        let steps = 0;
+        while (accumulator >= FIXED_DT && steps < 60 && SIM_STATE.running) {
+          stepPhysics(FIXED_DT);
+          accumulator -= FIXED_DT;
+          steps++;
+        }
+        updateUI();
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById('btnStart').onclick = () => {
+      batchRunning = false;
+      if (!boss || !boss.alive || heroes.every(h => !h.alive)) resetSim();
+      SIM_STATE.running = true;
+      statusEl.textContent = `Статус: идёт бой (${SIM_STATE.speed}x)`;
+      addLog('Симуляция запущена', 'info');
+    };
+    document.getElementById('btnPause').onclick = () => {
+      SIM_STATE.running = false;
+      statusEl.textContent = 'Статус: пауза';
+    };
+    document.getElementById('btnStep').onclick = () => {
+      SIM_STATE.running = false;
+      stepPhysics(FIXED_DT);
+      updateUI();
+      draw();
+      statusEl.textContent = 'Статус: пошагово';
+    };
+    document.getElementById('btnReset').onclick = () => {
+      batchRunning = false;
+      resetSim();
+    };
+
+    function getCurrentCfg() {
+      const cfg = {};
+      CFG_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        cfg[id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+      return cfg;
+    }
+    function applyCfg(cfg) {
+      CFG_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (cfg[id] !== undefined) {
+          if (el.type === 'checkbox') el.checked = cfg[id];
+          else el.value = cfg[id];
+        }
+      });
+    }
+    function saveCfg() {
+      localStorage.setItem('tsf_cfg_v1', JSON.stringify(getCurrentCfg()));
+    }
+    function loadCfg() {
+      try {
+        const raw = localStorage.getItem('tsf_cfg_v1');
+        if (raw) applyCfg(JSON.parse(raw));
+      } catch (e) {
+        addLog('Не удалось загрузить автосохранение', 'warn');
+      }
+    }
+    CFG_IDS.forEach(id => document.getElementById(id).addEventListener('change', () => { saveCfg(); resetSim(); }));
+
+    function runNextBatchItem() {
+      if (batchQueue.length === 0) {
+        batchRunning = false;
+        const lines = batchResults.map(r => `${r.formation} | ${r.bossType} | ${r.result} | ${r.time}с | DPS ${r.dps} | Живы ${r.alive}`);
+        document.getElementById('batchSummary').textContent = lines.join('\n');
+        addLog(`Автопрогон завершён (${batchResults.length} тест.)`, 'ok');
+        return;
+      }
+      const next = batchQueue.shift();
+      document.getElementById('formation').value = next.formation;
+      resetSim();
+      SIM_STATE.speed = 30;
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.speed) === 30));
+      SIM_STATE.running = true;
+      statusEl.textContent = `Автопрогон: ${next.formation} (30x)`;
+    }
+
+    document.getElementById('btnBatchRun').onclick = () => {
+      batchResults = [];
+      batchQueue = [
+        { formation: 'wedge' },
+        { formation: 'line' },
+        { formation: 'ring' },
+        { formation: 'screen' }
+      ];
+      batchRunning = true;
+      addLog('Старт автопрогона 4 формаций на 30x...', 'info');
+      runNextBatchItem();
+    };
+
+    document.getElementById('btnBatchCopy').onclick = async () => {
+      const txt = document.getElementById('batchSummary').textContent || 'Нет данных автопрогона';
+      try {
+        await navigator.clipboard.writeText(txt);
+        addLog('Сводка автопрогона скопирована', 'ok');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        addLog('Сводка скопирована (резервный метод)', 'ok');
+      }
+    };
+
+    loadCfg();
+    resetSim();
+    requestAnimationFrame(loop);
+    addLog('Часть 2 подключена: 60 Гц, конфиги и автопрогон готовы.', 'ok');
+</script>
