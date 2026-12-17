@@ -5,118 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tactical Squad Fog — Полигон</title>
   <style>
-    :root {
-      --bg: #0f1115;
-      --panel: #171a21;
-      --panel-2: #1f242d;
-      --border: #2c3340;
-      --text: #e6e9ef;
-      --muted: #8b94a5;
-      --accent: #4c8dff;
-      --ok: #2ecc71;
-      --warn: #f1c40f;
-      --err: #ff5c5c;
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 14px;
-      line-height: 1.35;
-      padding: 8px;
-      padding-bottom: 32px;
-    }
-
-    h1, h2 { margin: 0 0 8px 0; font-size: 15px; font-weight: 600; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 8px;
-    }
-
-    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .row + .row { margin-top: 6px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-
-    button, select, input[type="number"] {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
-      font-family: inherit;
-    }
-    button { font-weight: 600; cursor: pointer; }
-    button:active { transform: scale(0.97); }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.ok { background: #1e3f2b; border-color: var(--ok); color: #b9f6ca; }
-    button.err { background: #3f1e1e; border-color: var(--err); color: #ffc1c1; }
-    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-    label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
-    label.inline { flex-direction: row; align-items: center; gap: 6px; color: var(--text); }
-
-    canvas {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 9 / 10;
-      display: block;
-      background: #0a0c10;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .metric {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px;
-      text-align: center;
-    }
-    .metric .val { font-size: 15px; font-weight: 700; color: var(--text); }
-    .metric .lbl { font-size: 11px; color: var(--muted); }
-
-    .hero-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .hero-chip {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-    }
-
-    #consoleLog {
-      background: #0a0c10;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      font-family: monospace;
-      font-size: 11px;
-      max-height: 150px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .log-err { color: var(--err); }
-    .log-warn { color: var(--warn); }
-    .log-ok { color: var(--ok); }
-    .log-info { color: var(--muted); }
+    :root { --bg:#0f1115; --panel:#171a21; --panel-2:#1f242d; --border:#2c3340; --text:#e6e9ef; --muted:#8b94a5; --accent:#4c8dff; --ok:#2ecc71; --warn:#f1c40f; --err:#ff5c5c; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; font-size:14px; line-height:1.35; padding:8px 8px 32px; }
+    h1, h2 { margin:0 0 8px; font-size:15px; font-weight:600; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px; }
+    .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .row + .row { margin-top:6px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+    button, select, input[type="number"] { background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:13px; font-family:inherit; }
+    button { font-weight:600; cursor:pointer; }
+    button:active { transform:scale(0.97); }
+    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    button.ok { background:#1e3f2b; border-color:var(--ok); color:#b9f6ca; }
+    button.err { background:#3f1e1e; border-color:var(--err); color:#ffc1c1; }
+    button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+    label.inline { flex-direction:row; align-items:center; gap:6px; color:var(--text); }
+    canvas { width:100%; height:auto; aspect-ratio:9/10; display:block; background:#0a0c10; border:1px solid var(--border); border-radius:8px; }
+    .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px; }
+    .metric { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:6px; text-align:center; }
+    .metric .val { font-size:15px; font-weight:700; color:var(--text); }
+    .metric .lbl { font-size:11px; color:var(--muted); }
+    .hero-list { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .hero-chip { background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:6px 8px; display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+    #consoleLog { background:#0a0c10; border:1px solid var(--border); border-radius:8px; padding:8px; font-family:monospace; font-size:11px; max-height:150px; overflow-y:auto; white-space:pre-wrap; word-break:break-word; }
+    .log-err { color:var(--err); } .log-warn { color:var(--warn); } .log-ok { color:var(--ok); } .log-info { color:var(--muted); }
   </style>
 </head>
 <body>
@@ -158,6 +73,7 @@
       <label class="inline hero-chip"><span><input type="checkbox" id="hBeatrice" checked /> Беатрис</span><span id="dpsBeatrice" style="color:var(--muted);">0 DPS</span></label>
       <label class="inline hero-chip"><span><input type="checkbox" id="hArcher" checked /> Лучница</span><span id="dpsArcher" style="color:var(--muted);">0 DPS</span></label>
       <label class="inline hero-chip"><span><input type="checkbox" id="hNecro" checked /> Некромант</span><span id="dpsNecro" style="color:var(--muted);">0 DPS</span></label>
+      <label class="inline hero-chip" style="grid-column:1 / -1;"><span><input type="checkbox" id="hJulia" checked /> Юлия (Апостол)</span><span id="dpsJulia" style="color:var(--muted);">0 DPS</span></label>
     </div>
     <div class="grid-2">
       <label>
@@ -196,7 +112,10 @@
       <div class="metric"><div class="val" id="mDmg">0</div><div class="lbl">Всего урона</div></div>
       <div class="metric"><div class="val" id="mBossHp">5000</div><div class="lbl">HP босса</div></div>
       <div class="metric"><div class="val" id="mHeal">0</div><div class="lbl">Исцеление</div></div>
-      <div class="metric"><div class="val" id="mAlive">4/4</div><div class="lbl">Живы</div></div>
+      <div class="metric"><div class="val" id="mAlive">5/5</div><div class="lbl">Живы</div></div>
+      <div class="metric"><div class="val" id="mMitigated">0</div><div class="lbl">Срезано</div></div>
+      <div class="metric"><div class="val" id="mJuliaForm">Свет</div><div class="lbl">Форма Юлии</div></div>
+      <div class="metric"><div class="val" id="mJuliaEnergy">0/100</div><div class="lbl">Энергия Юлии</div></div>
     </div>
     <button id="btnCopyReport" class="ok" style="width:100%;">Копировать отчёт в 1 клик</button>
   </div>
@@ -252,8 +171,11 @@
       time: 0,
       totalDmg: 0,
       totalHeal: 0,
+      mitigatedDmg: 0,
+      juliaForm: 'acolyte',
+      juliaEnergy: 0,
       bossHp: 5000,
-      alive: '4/4'
+      alive: '5/5'
     };
 
     document.querySelectorAll('.speed-btn').forEach(btn => {
@@ -275,17 +197,21 @@
     };
 
     document.getElementById('btnCopyReport').onclick = async function () {
+      const formLabel = SIM_STATE.juliaForm === 'sorrow' ? 'Ледяная скорбь' : 'Служительница';
       const text = [
         '=== ОТЧЁТ TACTICAL SQUAD FOG ===',
         `Формация: ${document.getElementById('formation').value}`,
         `Босс: ${document.getElementById('bossType').value} | HP: ${document.getElementById('bossHp').value} | Атака: ${document.getElementById('bossAtk').value}`,
         `Время: ${SIM_STATE.time.toFixed(1)}с | Скорость: ${SIM_STATE.speed}x`,
         `Урон: ${Math.round(SIM_STATE.totalDmg)} | DPS: ${document.getElementById('mDps').textContent}`,
-        `Исцеление: ${Math.round(SIM_STATE.totalHeal)} | Живы: ${SIM_STATE.alive}`,
+        `Исцеление: ${Math.round(SIM_STATE.totalHeal)} | Срезано урона: ${Math.round(SIM_STATE.mitigatedDmg)} | Живы: ${SIM_STATE.alive}`,
+        `Юлия: ${formLabel} | Энергия: ${Math.round(SIM_STATE.juliaEnergy)}/${JULIA_CFG.maxEnergy}`,
+        `Капы: DR <= ${Math.round(DR_CAP * 100)}% | Вампиризм <= ${Math.round(LIFESTEAL_CAP * 100)}% | Лучница без вамп.`,
         `Паладин: ${document.getElementById('dpsPaladin').textContent}`,
         `Беатрис: ${document.getElementById('dpsBeatrice').textContent}`,
         `Лучница: ${document.getElementById('dpsArcher').textContent}`,
-        `Некромант: ${document.getElementById('dpsNecro').textContent}`
+        `Некромант: ${document.getElementById('dpsNecro').textContent}`,
+        `Юлия: ${document.getElementById('dpsJulia').textContent}`
       ].join('\n');
 
       try {
@@ -301,29 +227,61 @@
         addLog('Отчёт скопирован (резервный метод)', 'ok');
       }
     };
-  </script>
-</body>
-</html>
-<script>
     const canvas = document.getElementById('simCanvas');
     const ctx = canvas.getContext('2d');
     const statusEl = document.getElementById('statusText');
 
+    const DR_CAP = 0.65;
+    const LIFESTEAL_CAP = 0.25;
+
     const HERO_DEFS = [
-      { id: 'paladin',  cb: 'hPaladin',  dpsEl: 'dpsPaladin',  name: 'Паладин',   color: '#4c8dff', hp: 520, atk: 24, cd: 1.00, range: 52,  vision: 160, heal: 8 },
-      { id: 'beatrice', cb: 'hBeatrice', dpsEl: 'dpsBeatrice', name: 'Беатрис',   color: '#f1c40f', hp: 310, atk: 46, cd: 0.65, range: 48,  vision: 170, heal: 0 },
-      { id: 'archer',   cb: 'hArcher',   dpsEl: 'dpsArcher',   name: 'Лучница',   color: '#2ecc71', hp: 240, atk: 34, cd: 0.55, range: 175, vision: 210, heal: 0 },
-      { id: 'necro',    cb: 'hNecro',    dpsEl: 'dpsNecro',    name: 'Некромант', color: '#a55eea', hp: 270, atk: 28, cd: 0.85, range: 145, vision: 190, heal: 5 }
+      { id: 'paladin',  cb: 'hPaladin',  dpsEl: 'dpsPaladin',  name: 'Паладин',   color: '#4c8dff', hp: 520, atk: 24, cd: 1.00, range: 52,  vision: 160, heal: 8, speed: 55, radius: 11, flying: false, noLifesteal: false },
+      { id: 'beatrice', cb: 'hBeatrice', dpsEl: 'dpsBeatrice', name: 'Беатрис',   color: '#f1c40f', hp: 310, atk: 46, cd: 0.65, range: 48,  vision: 170, heal: 0, speed: 55, radius: 11, flying: false, noLifesteal: false },
+      { id: 'archer',   cb: 'hArcher',   dpsEl: 'dpsArcher',   name: 'Лучница',   color: '#2ecc71', hp: 240, atk: 34, cd: 0.55, range: 175, vision: 210, heal: 0, speed: 55, radius: 11, flying: false, noLifesteal: true },
+      { id: 'necro',    cb: 'hNecro',    dpsEl: 'dpsNecro',    name: 'Некромант', color: '#a55eea', hp: 270, atk: 28, cd: 0.85, range: 145, vision: 190, heal: 5, speed: 55, radius: 11, flying: false, noLifesteal: false },
+      { id: 'julia',    cb: 'hJulia',    dpsEl: 'dpsJulia',    name: 'Юлия',      color: '#FDE68A', hp: 315, atk: 0,  cd: 1.00, range: 0,   vision: 195, heal: 0, speed: 62, radius: 11, flying: true,  noLifesteal: false }
     ];
 
+    const JULIA_CFG = {
+      auraRadius: 155,
+      auraDr: 0.08,         // черновик: пассивная защита отряда
+      auraDmgBonus: 0.10,   // черновик: пассивный бонус ATK отряда
+      sacHpCost: 0.15,      // v0.7: -15% Max HP
+      sacMinHpRatio: 0.25,  // порог, чтобы Юлия не убила себя жертвой
+      sacSquadDr: 0.20,     // v0.7: -20% входящего урона отряду
+      sacDmgBonus: 0.12,    // черновик: доп. бафф ATK на время жертвы
+      sacRegenPerSec: 4,    // черновик: реген союзникам (масштаб Полигона)
+      sacDur: 5.0,          // v0.7: длительность 5.0 с
+      sacCd: 6.0,           // черновик: КД между жертвами
+      sacEnergyGain: 38,    // v0.7: +38 энергии за жертву
+      prayerPassive: 0,     // v0.7: 0 (без пассивной регенерации)
+      maxEnergy: 100,       // v0.7: 100 (для теста v0.9 поставь 160)
+      ultDur: 8.0,          // черновик: длительность «Ангела смерти»
+      sorrowAtk: 52,        // черновик: урон косой по дуге
+      sorrowCd: 0.72,       // черновик: интервал взмаха в ульте
+      sorrowRange: 72,      // черновик: дальность косы в ульте
+      hoverH: 14,           // высота полёта (смещение тени в px)
+      colors: {
+        acolyteBody: '#FEF3C7',
+        acolyteGlow: '#FDE68A',
+        acolyteTrim: '#F59E0B',
+        acolyteAura: 'rgba(253, 230, 138, 0.28)',
+        sorrowBody: '#0F172A',
+        sorrowIce: '#38BDF8',
+        sorrowTrim: '#94A3B8',
+        sorrowLight: '#E2E8F0'
+      }
+    };
+
     const FIXED_DT = 1 / 60;
-    const CFG_IDS = ['formation', 'bossType', 'bossHp', 'bossAtk', 'hPaladin', 'hBeatrice', 'hArcher', 'hNecro'];
+    const CFG_IDS = ['formation', 'bossType', 'bossHp', 'bossAtk', 'hPaladin', 'hBeatrice', 'hArcher', 'hNecro', 'hJulia'];
 
     let accumulator = 0;
     let lastFrameTime = 0;
     let heroes = [];
     let boss = null;
     let shots = [];
+    let slashFx = [];
     let batchQueue = [];
     let batchResults = [];
     let batchRunning = false;
@@ -333,15 +291,66 @@
       const by = canvas.height - 85;
       const type = document.getElementById('formation').value;
       if (type === 'line') {
-        return [{ x: cx - 78, y: by }, { x: cx - 26, y: by }, { x: cx + 26, y: by }, { x: cx + 78, y: by }];
+        return [
+          { x: cx - 96, y: by },
+          { x: cx - 48, y: by },
+          { x: cx + 48, y: by },
+          { x: cx + 96, y: by },
+          { x: cx,      y: by }
+        ];
       }
       if (type === 'ring') {
-        return [{ x: cx, y: by - 45 }, { x: cx - 55, y: by }, { x: cx + 55, y: by }, { x: cx, y: by + 40 }];
+        return [
+          { x: cx,      y: by - 48 },
+          { x: cx - 58, y: by - 6  },
+          { x: cx + 58, y: by - 6  },
+          { x: cx - 36, y: by + 44 },
+          { x: cx + 36, y: by + 44 }
+        ];
       }
       if (type === 'screen') {
-        return [{ x: cx, y: by - 55 }, { x: cx - 55, y: by - 20 }, { x: cx + 55, y: by + 10 }, { x: cx, y: by + 35 }];
+        return [
+          { x: cx,      y: by - 55 },
+          { x: cx - 55, y: by - 20 },
+          { x: cx + 55, y: by + 10 },
+          { x: cx - 32, y: by + 35 },
+          { x: cx + 32, y: by + 40 }
+        ];
       }
-      return [{ x: cx, y: by - 45 }, { x: cx - 45, y: by - 5 }, { x: cx + 45, y: by - 5 }, { x: cx, y: by + 35 }];
+      return [
+        { x: cx,      y: by - 48 },
+        { x: cx - 46, y: by - 6  },
+        { x: cx + 46, y: by - 6  },
+        { x: cx - 78, y: by + 34 },
+        { x: cx + 78, y: by + 34 }
+      ];
+    }
+
+    function clampDR(val) {
+      return Math.min(DR_CAP, Math.max(0, val || 0));
+    }
+
+    function clampLifesteal(hero, val) {
+      if (hero.noLifesteal) return 0;
+      return Math.min(LIFESTEAL_CAP, Math.max(0, val || 0));
+    }
+
+    function applyHeal(target, amount) {
+      if (!target.alive || amount <= 0 || target.curHp >= target.maxHp) return 0;
+      const restored = Math.min(amount, target.maxHp - target.curHp);
+      target.curHp += restored;
+      SIM_STATE.totalHeal += restored;
+      return restored;
+    }
+
+    function getUnitDr(hero, julia, sacActive) {
+      let dr = hero.dr || 0;
+      if (julia && julia.alive && hero.id !== 'julia') {
+        const d = Math.hypot(hero.x - julia.x, hero.y - julia.y);
+        if (d <= JULIA_CFG.auraRadius) dr += JULIA_CFG.auraDr;
+      }
+      if (sacActive && hero.id !== 'julia') dr += JULIA_CFG.sacSquadDr;
+      return clampDR(dr);
     }
 
     function resetSim() {
@@ -355,9 +364,17 @@
           y: spots[i].y,
           maxHp: def.hp,
           curHp: def.hp,
+          dr: 0,
+          lifesteal: 0,
           timer: 0,
           dmgDone: 0,
-          alive: true
+          alive: true,
+          form: 'acolyte',
+          energy: 0,
+          sacTimer: 0,
+          sacCdTimer: 0,
+          ultTimer: 0,
+          bobPhase: 0
         });
       });
 
@@ -379,9 +396,13 @@
       };
 
       shots = [];
+      slashFx = [];
       SIM_STATE.time = 0;
       SIM_STATE.totalDmg = 0;
       SIM_STATE.totalHeal = 0;
+      SIM_STATE.mitigatedDmg = 0;
+      SIM_STATE.juliaForm = 'acolyte';
+      SIM_STATE.juliaEnergy = 0;
       SIM_STATE.bossHp = bHp;
       SIM_STATE.running = false;
       accumulator = 0;
@@ -396,7 +417,7 @@
       const t = Math.max(0.001, SIM_STATE.time);
       const dps = Math.round(SIM_STATE.totalDmg / t);
       const aliveCount = heroes.filter(h => h.alive).length;
-      const msg = `${result} | ${SIM_STATE.time.toFixed(1)}с | DPS: ${dps} | Живы: ${aliveCount}/${heroes.length}`;
+      const msg = `${result} | ${SIM_STATE.time.toFixed(1)}с | DPS: ${dps} | Срез: ${Math.round(SIM_STATE.mitigatedDmg)} | Живы: ${aliveCount}/${heroes.length}`;
       statusEl.textContent = `Статус: ${result}`;
       addLog(msg, result === 'Победа' ? 'ok' : 'err');
 
@@ -407,9 +428,88 @@
           result,
           time: SIM_STATE.time.toFixed(1),
           dps,
+          mitigated: Math.round(SIM_STATE.mitigatedDmg),
           alive: `${aliveCount}/${heroes.length}`
         });
         runNextBatchItem();
+      }
+    }
+
+    function moveToward(u, tx, ty, speed, dt) {
+      const dx = tx - u.x;
+      const dy = ty - u.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.001) {
+        const step = Math.min(dist, speed * dt);
+        u.x += (dx / dist) * step;
+        u.y += (dy / dist) * step;
+      }
+      u.x = Math.max(20, Math.min(canvas.width - 20, u.x));
+      u.y = Math.max(20, Math.min(canvas.height - 20, u.y));
+      return dist;
+    }
+    function updateJulia(j, allies, dt) {
+      j.bobPhase += dt * 3.4;
+      if (j.sacCdTimer > 0) j.sacCdTimer = Math.max(0, j.sacCdTimer - dt);
+
+      if (j.form === 'sorrow') {
+        j.ultTimer -= dt;
+        const dist = Math.hypot(boss.x - j.x, boss.y - j.y);
+        if (dist > JULIA_CFG.sorrowRange) {
+          moveToward(j, boss.x, boss.y, j.speed * 1.25, dt);
+        } else {
+          j.timer -= dt;
+          if (j.timer <= 0) {
+            j.timer = JULIA_CFG.sorrowCd;
+            const dmg = JULIA_CFG.sorrowAtk;
+            boss.curHp = Math.max(0, boss.curHp - dmg);
+            j.dmgDone += dmg;
+            SIM_STATE.totalDmg += dmg;
+            const effLs = clampLifesteal(j, j.lifesteal);
+            if (effLs > 0) applyHeal(j, dmg * effLs);
+            const ang = Math.atan2(boss.y - j.y, boss.x - j.x);
+            slashFx.push({ type: 'arc', x: j.x, y: j.y, angle: ang, radius: JULIA_CFG.sorrowRange, color: JULIA_CFG.colors.sorrowIce, life: 0.24, maxLife: 0.24 });
+          }
+        }
+        if (j.ultTimer <= 0 && boss.curHp > 0) {
+          j.form = 'acolyte';
+          j.energy = 0;
+          j.ultTimer = 0;
+          addLog('Юлия: возвращение в форму Служительницы', 'info');
+        }
+        return;
+      }
+
+      if (allies.length > 0) {
+        const ax = allies.reduce((s, h) => s + h.x, 0) / allies.length;
+        const ay = allies.reduce((s, h) => s + h.y, 0) / allies.length;
+        const targetY = Math.min(canvas.height - 28, ay + 28);
+        if (Math.hypot(ax - j.x, targetY - j.y) > 8) moveToward(j, ax, targetY, j.speed, dt);
+      } else {
+        const soloDist = Math.hypot(boss.x - j.x, boss.y - j.y);
+        if (soloDist > 125) moveToward(j, boss.x, boss.y, j.speed * 0.85, dt);
+      }
+
+      if (JULIA_CFG.prayerPassive > 0) {
+        j.energy = Math.min(JULIA_CFG.maxEnergy, j.energy + JULIA_CFG.prayerPassive * dt);
+      }
+
+      if (j.sacCdTimer <= 0 && j.curHp > j.maxHp * JULIA_CFG.sacMinHpRatio && j.energy < JULIA_CFG.maxEnergy) {
+        const cost = j.maxHp * JULIA_CFG.sacHpCost;
+        j.curHp = Math.max(1, j.curHp - cost);
+        j.sacTimer = JULIA_CFG.sacDur;
+        j.sacCdTimer = JULIA_CFG.sacCd;
+        j.energy = Math.min(JULIA_CFG.maxEnergy, j.energy + JULIA_CFG.sacEnergyGain);
+        slashFx.push({ type: 'pulse', x: j.x, y: j.y, maxRadius: JULIA_CFG.auraRadius * 0.55, color: JULIA_CFG.colors.acolyteTrim, life: 0.45, maxLife: 0.45 });
+        addLog(`Юлия: Самопожертвование (−${Math.round(cost)} HP, энергия ${Math.round(j.energy)}/${JULIA_CFG.maxEnergy})`, 'info');
+      }
+
+      if (j.energy >= JULIA_CFG.maxEnergy) {
+        j.form = 'sorrow';
+        j.ultTimer = JULIA_CFG.ultDur;
+        j.timer = 0;
+        slashFx.push({ type: 'pulse', x: j.x, y: j.y, maxRadius: 95, color: JULIA_CFG.colors.sorrowIce, life: 0.55, maxLife: 0.55 });
+        addLog('Юлия: ультимейт «Ангел смерти» (Ледяная скорбь)!', 'ok');
       }
     }
 
@@ -422,32 +522,41 @@
       }
 
       SIM_STATE.time += dt;
-
       if (boss.type === 'regen') {
         boss.curHp = Math.min(boss.maxHp, boss.curHp + boss.maxHp * 0.008 * dt);
       }
 
-      for (const h of aliveHeroes) {
-        const dx = boss.x - h.x;
-        const dy = boss.y - h.y;
-        const dist = Math.hypot(dx, dy);
+      const julia = heroes.find(h => h.id === 'julia') || null;
+      if (julia && julia.sacTimer > 0) julia.sacTimer = Math.max(0, julia.sacTimer - dt);
 
-        if (dist > h.range) {
-          const move = 55 * dt;
-          h.x += (dx / dist) * move;
-          h.y += (dy / dist) * move;
-        } else {
-          h.timer -= dt;
-          if (h.timer <= 0) {
-            h.timer = h.cd;
-            boss.curHp = Math.max(0, boss.curHp - h.atk);
-            h.dmgDone += h.atk;
-            SIM_STATE.totalDmg += h.atk;
-            shots.push({ x1: h.x, y1: h.y, x2: boss.x, y2: boss.y, color: h.color, life: 0.14 });
-            if (h.heal > 0 && h.curHp < h.maxHp) {
-              const restored = Math.min(h.heal, h.maxHp - h.curHp);
-              h.curHp += restored;
-              SIM_STATE.totalHeal += restored;
+      const allies = aliveHeroes.filter(h => h.id !== 'julia');
+      if (julia && julia.alive) updateJulia(julia, allies, dt);
+
+      const sacActive = !!(julia && julia.sacTimer > 0);
+      if (boss.curHp > 0) {
+        for (const h of allies) {
+          const inAura = !!(julia && julia.alive && Math.hypot(h.x - julia.x, h.y - julia.y) <= JULIA_CFG.auraRadius);
+          if (sacActive && JULIA_CFG.sacRegenPerSec > 0) {
+            applyHeal(h, JULIA_CFG.sacRegenPerSec * dt);
+          }
+
+          const dist = Math.hypot(boss.x - h.x, boss.y - h.y);
+          if (dist > h.range) {
+            moveToward(h, boss.x, boss.y, h.speed, dt);
+          } else {
+            h.timer -= dt;
+            if (h.timer <= 0) {
+              h.timer = h.cd;
+              const mult = 1 + (inAura ? JULIA_CFG.auraDmgBonus : 0) + (sacActive ? JULIA_CFG.sacDmgBonus : 0);
+              const dmg = h.atk * mult;
+              boss.curHp = Math.max(0, boss.curHp - dmg);
+              h.dmgDone += dmg;
+              SIM_STATE.totalDmg += dmg;
+              shots.push({ x1: h.x, y1: h.y, x2: boss.x, y2: boss.y, color: h.color, life: 0.14 });
+              if (h.heal > 0) applyHeal(h, h.heal);
+              const effLs = clampLifesteal(h, h.lifesteal);
+              if (effLs > 0) applyHeal(h, dmg * effLs);
+              if (boss.curHp <= 0) break;
             }
           }
         }
@@ -456,6 +565,8 @@
       if (boss.curHp <= 0) {
         boss.alive = false;
         SIM_STATE.bossHp = 0;
+        SIM_STATE.juliaForm = julia ? julia.form : 'acolyte';
+        SIM_STATE.juliaEnergy = julia ? julia.energy : 0;
         finishRound('Победа');
         return;
       }
@@ -470,7 +581,10 @@
       boss.timer -= dt;
       if (minDist <= boss.range && boss.timer <= 0) {
         boss.timer = boss.cd;
-        const dmg = boss.type === 'destroyer' ? boss.atk * 1.15 : boss.atk;
+        const rawDmg = boss.type === 'destroyer' ? boss.atk * 1.15 : boss.atk;
+        const dr = getUnitDr(target, julia, sacActive);
+        const dmg = rawDmg * (1 - dr);
+        SIM_STATE.mitigatedDmg += rawDmg - dmg;
         target.curHp = Math.max(0, target.curHp - dmg);
         shots.push({ x1: boss.x, y1: boss.y, x2: target.x, y2: target.y, color: '#ff5c5c', life: 0.18 });
         if (target.curHp <= 0) {
@@ -480,9 +594,89 @@
       }
 
       shots = shots.filter(s => { s.life -= dt; return s.life > 0; });
+      slashFx = slashFx.filter(fx => { fx.life -= dt; return fx.life > 0; });
       SIM_STATE.bossHp = Math.round(boss.curHp);
+      SIM_STATE.juliaForm = julia ? julia.form : 'acolyte';
+      SIM_STATE.juliaEnergy = julia ? julia.energy : 0;
     }
 
+    function drawJulia(j) {
+      const c = JULIA_CFG.colors;
+      const isSorrow = j.form === 'sorrow';
+      if (!j.alive) {
+        ctx.fillStyle = '#444';
+        ctx.beginPath(); ctx.arc(j.x, j.y, j.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2c3340'; ctx.fillRect(j.x - 14, j.y - 18, 28, 4);
+        return;
+      }
+
+      const bob = Math.sin(j.bobPhase) * 3;
+      const hoverY = JULIA_CFG.hoverH + bob;
+      const jy = j.y - hoverY;
+
+      // Тень на земле (сжимается при подъёме)
+      const shScale = 1 - bob * 0.04;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(j.x, j.y + 4, Math.max(4, 10 * shScale), Math.max(2, 4.5 * shScale), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Пульсирующее кольцо при активном «Самопожертвовании»
+      if (j.sacTimer > 0) {
+        ctx.strokeStyle = c.acolyteTrim;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.55 + 0.3 * Math.sin(j.bobPhase * 2.5);
+        ctx.beginPath(); ctx.arc(j.x, jy, j.radius + 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Крылья (отдельный летающий слой)
+      ctx.fillStyle = isSorrow ? c.sorrowIce : c.acolyteGlow;
+      ctx.globalAlpha = isSorrow ? 0.5 : 0.42;
+      ctx.beginPath();
+      ctx.moveTo(j.x, jy - 2);
+      ctx.lineTo(j.x - 19, jy - 9 + bob * 0.5);
+      ctx.lineTo(j.x - 13, jy + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(j.x, jy - 2);
+      ctx.lineTo(j.x + 19, jy - 9 + bob * 0.5);
+      ctx.lineTo(j.x + 13, jy + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Корпус и обводка
+      ctx.fillStyle = isSorrow ? c.sorrowBody : c.acolyteBody;
+      ctx.strokeStyle = isSorrow ? c.sorrowTrim : c.acolyteTrim;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(j.x, jy, j.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Ледяная коса или золотой ореол
+      if (isSorrow) {
+        ctx.strokeStyle = c.sorrowLight;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(j.x + 6, jy - 4, 11, -Math.PI * 0.7, Math.PI * 0.25); ctx.stroke();
+      } else {
+        ctx.strokeStyle = c.acolyteTrim;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(j.x, jy - 13, 7, 2.5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Полоса HP и полоса энергии / таймера ульты
+      const hpRatio = Math.max(0, j.curHp / j.maxHp);
+      ctx.fillStyle = '#2c3340'; ctx.fillRect(j.x - 14, jy - 24, 28, 4);
+      ctx.fillStyle = hpRatio > 0.3 ? '#2ecc71' : '#ff5c5c';
+      ctx.fillRect(j.x - 14, jy - 24, 28 * hpRatio, 4);
+
+      const barRatio = isSorrow
+        ? Math.max(0, j.ultTimer / JULIA_CFG.ultDur)
+        : Math.max(0, j.energy / JULIA_CFG.maxEnergy);
+      ctx.fillStyle = '#1f242d'; ctx.fillRect(j.x - 14, jy - 19, 28, 3);
+      ctx.fillStyle = isSorrow ? c.sorrowIce : c.acolyteTrim;
+      ctx.fillRect(j.x - 14, jy - 19, 28 * Math.min(1, barRatio), 3);
+    }
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -495,6 +689,52 @@
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
       }
 
+      // Эффекты импульсов и взмахов косы
+      for (const fx of slashFx) {
+        const p = Math.max(0, fx.life / fx.maxLife);
+        ctx.save();
+        if (fx.type === 'pulse') {
+          const r = 12 + (fx.maxRadius - 12) * (1 - p);
+          ctx.strokeStyle = fx.color;
+          ctx.lineWidth = 3 * p + 1;
+          ctx.globalAlpha = p * 0.85;
+          ctx.beginPath(); ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2); ctx.stroke();
+        } else if (fx.type === 'arc') {
+          const r = fx.radius * (0.78 + 0.22 * (1 - p));
+          ctx.strokeStyle = fx.color;
+          ctx.lineWidth = 5 * p + 1.5;
+          ctx.globalAlpha = p * 0.9;
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, r, fx.angle - 0.85, fx.angle + 0.85);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Аура и радиусы Юлии (наземный слой)
+      const julia = heroes.find(h => h.id === 'julia');
+      if (julia && julia.alive) {
+        if (SIM_STATE.showVision) {
+          ctx.strokeStyle = 'rgba(253,230,138,0.12)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(julia.x, julia.y, julia.vision, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (SIM_STATE.showAttack) {
+          if (julia.form === 'sorrow') {
+            ctx.fillStyle = 'rgba(56,189,248,0.08)';
+            ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+            ctx.beginPath(); ctx.arc(julia.x, julia.y, JULIA_CFG.sorrowRange, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.save();
+            ctx.fillStyle = julia.sacTimer > 0 ? 'rgba(245,158,11,0.10)' : 'rgba(253,230,138,0.05)';
+            ctx.strokeStyle = julia.sacTimer > 0 ? 'rgba(245,158,11,0.55)' : JULIA_CFG.colors.acolyteAura;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath(); ctx.arc(julia.x, julia.y, JULIA_CFG.auraRadius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
       for (const s of shots) {
         ctx.strokeStyle = s.color;
         ctx.globalAlpha = Math.max(0.15, s.life * 5);
@@ -502,6 +742,7 @@
         ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
       }
       ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
 
       if (boss) {
         if (SIM_STATE.showVision) {
@@ -516,10 +757,12 @@
         ctx.beginPath(); ctx.arc(boss.x, boss.y, 18, 0, Math.PI * 2); ctx.fill();
         const bw = 70, bx = boss.x - bw / 2, by = boss.y - 28;
         ctx.fillStyle = '#2c3340'; ctx.fillRect(bx, by, bw, 6);
-        ctx.fillStyle = '#ff5c5c'; ctx.fillRect(bx, by, bw * (boss.curHp / boss.maxHp), 6);
+        ctx.fillStyle = '#ff5c5c'; ctx.fillRect(bx, by, bw * Math.max(0, boss.curHp / boss.maxHp), 6);
       }
 
+      // Наземные герои
       for (const h of heroes) {
+        if (h.flying) continue;
         if (SIM_STATE.showVision && h.alive) {
           ctx.strokeStyle = 'rgba(76,141,255,0.12)';
           ctx.beginPath(); ctx.arc(h.x, h.y, h.vision, 0, Math.PI * 2); ctx.stroke();
@@ -529,10 +772,13 @@
           ctx.beginPath(); ctx.arc(h.x, h.y, h.range, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.fillStyle = h.alive ? h.color : '#444';
-        ctx.beginPath(); ctx.arc(h.x, h.y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.radius || 11, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#2c3340'; ctx.fillRect(h.x - 14, h.y - 18, 28, 4);
-        ctx.fillStyle = '#2ecc71'; ctx.fillRect(h.x - 14, h.y - 18, 28 * (h.curHp / h.maxHp), 4);
+        ctx.fillStyle = '#2ecc71'; ctx.fillRect(h.x - 14, h.y - 18, 28 * Math.max(0, h.curHp / h.maxHp), 4);
       }
+
+      // Летающий слой (поверх отряда)
+      if (julia) drawJulia(julia);
     }
 
     function updateUI() {
@@ -542,9 +788,14 @@
       document.getElementById('mDmg').textContent = Math.round(SIM_STATE.totalDmg);
       document.getElementById('mBossHp').textContent = SIM_STATE.bossHp;
       document.getElementById('mHeal').textContent = Math.round(SIM_STATE.totalHeal);
+      document.getElementById('mMitigated').textContent = Math.round(SIM_STATE.mitigatedDmg);
       const aliveCount = heroes.filter(h => h.alive).length;
       SIM_STATE.alive = `${aliveCount}/${heroes.length}`;
       document.getElementById('mAlive').textContent = SIM_STATE.alive;
+
+      const j = heroes.find(x => x.id === 'julia');
+      document.getElementById('mJuliaForm').textContent = !j ? 'выкл' : (!j.alive ? 'пала' : (j.form === 'sorrow' ? 'Скорбь' : 'Свет'));
+      document.getElementById('mJuliaEnergy').textContent = j ? `${Math.round(j.energy)}/${JULIA_CFG.maxEnergy}` : '—';
 
       HERO_DEFS.forEach(def => {
         const h = heroes.find(x => x.id === def.id);
@@ -605,7 +856,7 @@
     function applyCfg(cfg) {
       CFG_IDS.forEach(id => {
         const el = document.getElementById(id);
-        if (cfg[id] !== undefined) {
+        if (el && cfg[id] !== undefined) {
           if (el.type === 'checkbox') el.checked = cfg[id];
           else el.value = cfg[id];
         }
@@ -627,7 +878,7 @@
     function runNextBatchItem() {
       if (batchQueue.length === 0) {
         batchRunning = false;
-        const lines = batchResults.map(r => `${r.formation} | ${r.bossType} | ${r.result} | ${r.time}с | DPS ${r.dps} | Живы ${r.alive}`);
+        const lines = batchResults.map(r => `${r.formation} | ${r.bossType} | ${r.result} | ${r.time}с | DPS ${r.dps} | Срез ${r.mitigated} | Живы ${r.alive}`);
         document.getElementById('batchSummary').textContent = lines.join('\n');
         addLog(`Автопрогон завершён (${batchResults.length} тест.)`, 'ok');
         return;
@@ -673,5 +924,7 @@
     loadCfg();
     resetSim();
     requestAnimationFrame(loop);
-    addLog('Часть 2 подключена: 60 Гц, конфиги и автопрогон готовы.', 'ok');
-</script>
+    addLog('Полигон готов: 5 героев, Юлия (полёт/аура/ульт), капы DR/вамп.', 'ok');
+  </script>
+</body>
+</html>
