@@ -90,8 +90,8 @@
       <button class="primary" onclick="runTask('curves')">2. Кривые 5 героев</button>
       <button class="primary" onclick="runTask('jb')">3. Юлия и Беатрис (A/B)</button>
       <button class="primary" onclick="runTask('squad')">4. Таблица Q (N=1…5)</button>
-      <button onclick="runTask('abyss')">5. Бездна 101+</button>
-      <button onclick="runTask('calibrate')">Калибровать врага</button>
+      <button class="primary" onclick="runTask('abyss')">5. Бездна 101+</button>
+      <button class="primary" onclick="runTask('calibrate')">Калибровать врага</button>
       <button class="full copy" onclick="copyReport()">Скопировать отчёт (для чата / Клода)</button>
     </div>
     <div class="status" id="status">Готово. Начни с «Калибровать врага» или сразу жми тест.</div>
@@ -260,7 +260,6 @@ function makeHero(id, f, cfg, opts) {
   const d = HERO_DEFS[id];
   const mult = 1 + (d.budgetM - 1) * f;
   
-  // КАП отхила и защиты выше f=1.0 для Бездны
   const abF = Math.min(1, f);
   let gearDR = d.gearDR * abF;
   let killHeal = d.killHeal * abF;
@@ -382,7 +381,6 @@ function simRun(heroIds, f, Q, cfg, seed, opts) {
   const summons = [];
 
   for (let w = 1; w <= MAX_WAVE_SIM; w++) {
-    // СБРОС ПРИЗВЫВОВ НЕКРОМАНТА НА СТАРТЕ КАЖДОЙ ВОЛНЫ
     summons.length = 0;
     for (let i = 0; i < heroes.length; i++) {
       if (heroes[i].id === 'necro') {
@@ -602,21 +600,16 @@ function simRun(heroIds, f, Q, cfg, seed, opts) {
             for (let k = 0; k < Math.min(3, enemies.length); k++) enemies[k].curse = 3.5;
           }
           if (u.atkTimer <= 0 && enemies.length > 0) { u.atkTimer += u.cd; hitEnemyAt(0, u.atk, u, false); }
-        }        } else if (u.id === 'julia') {
-          // Синергия молитвы: 3+ живых союзника (включая Огра) = 100% скорость заряда, иначе 65%
+        } else if (u.id === 'julia') {
           const alliesCount = (aliveHeroes - 1) + (ogre && ogre.hp > 0 ? 1 : 0);
           const prayerRate = alliesCount >= 3 ? 1.0 : 0.65;
-
-          // Артефакт на CDR (примерно по f: 0% / -15% / -25% / -35%)
           const cdr = f >= 0.90 ? 0.35 : (f >= 0.70 ? 0.25 : (f >= 0.50 ? 0.15 : 0));
           const ultCdEff = 40 * (1 - cdr);
 
-          // Пассивный набор энергии к ульте (40с база -> 100 энергии)
           if (u.angelTimer <= 0) {
             u.energy += (100 / ultCdEff) * DT * prayerRate;
           }
 
-          // Активка «Самопожертвование»: 12% от ТЕКУЩЕГО HP, отключается ниже 35% HP
           const sacCost = 0.12;
           const sacGain = u.julia2Cast ? 35 : 22;
           if (u.angelTimer <= 0 && u.sacCd <= 0 && u.hp > u.maxHp * 0.35) {
@@ -626,7 +619,6 @@ function simRun(heroIds, f, Q, cfg, seed, opts) {
             u.sacCd = 5.0;
           }
 
-          // Переход в форму Ледяной скорби (Sorrow) на 8 сек
           if (u.angelTimer <= 0 && u.energy >= 100) {
             u.energy = 0;
             u.angelTimer = 8.0;
@@ -649,8 +641,9 @@ function simRun(heroIds, f, Q, cfg, seed, opts) {
               }
             }
           }
-        }
- hitEnemyAt(0, u.atk, u, false);
+        } else if (u.isSummon && u.atkTimer <= 0 && enemies.length > 0) {
+          u.atkTimer += u.cd;
+          hitEnemyAt(0, u.atk, u, false);
         }
       }
     }
