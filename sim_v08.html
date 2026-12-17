@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TSF — Симулятор v0.8+ (N=2, Кривые, Юлия/Беатрис)</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --line: #2a313c;
+    --txt: #e6edf3;
+    --mut: #8b949e;
+    --acc: #d4a017;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+    --info: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--txt);
+    font-family: system-ui, -apple-system, Roboto, sans-serif;
+    font-size: 13px; line-height: 1.4;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 10px 10px 36px; }
+  h1 { font-size: 16px; margin: 4px 0 2px; color: var(--acc); }
+  .sub { font-size: 11px; color: var(--mut); margin-bottom: 10px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; margin-bottom: 10px;
+  }
+  .btns {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  button {
+    background: #21262d; color: var(--txt);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button:active { opacity: 0.8; }
+  button.primary { background: #2d2508; border-color: var(--acc); color: #f6d365; }
+  button.full { grid-column: 1 / -1; }
+  button.copy { background: #132840; border-color: #388bfd; color: #79c0ff; }
+  details summary {
+    cursor: pointer; font-weight: 600; color: var(--info);
+    padding: 2px 0; list-style: none;
+  }
+  .grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+  }
+  label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--mut); }
+  input, select {
+    background: #0d1117; color: var(--txt);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px; font-size: 12px; width: 100%;
+  }
+  .status {
+    font-size: 12px; color: var(--acc); min-height: 18px;
+    margin: 6px 0; font-weight: 600;
+  }
+  .tbl-wrap { overflow-x: auto; margin-top: 6px; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: 11.5px;
+    white-space: nowrap;
+  }
+  th, td {
+    border: 1px solid var(--line); padding: 5px 6px; text-align: center;
+  }
+  th { background: #1c222b; color: #c9d1d9; font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .bad { color: var(--bad); font-weight: 700; }
+  h2 { font-size: 13.5px; margin: 10px 0 4px; color: #f0f6fc; }
+  .note { font-size: 11px; color: var(--mut); margin-top: 6px; }
+  textarea.hidden-copy { position: fixed; left: -9999px; top: 0; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tactical Squad Fog — Симулятор v0.8+</h1>
+  <div class="sub">Проверка аномалии дуэта N=2, кривых 5 героев, правок Беатрис/Юлии и Бездны 101+</div>
+
+  <div class="card">
+    <div class="btns">
+      <button class="primary" onclick="runTask('duo')">1. Дуэт N=2 (поиск Q)</button>
+      <button class="primary" onclick="runTask('curves')">2. Кривые 5 героев</button>
+      <button class="primary" onclick="runTask('jb')">3. Юлия и Беатрис (A/B)</button>
+      <button class="primary" onclick="runTask('squad')">4. Таблица Q (N=1…5)</button>
+      <button onclick="runTask('abyss')">5. Бездна 101+</button>
+      <button onclick="runTask('calibrate')">Калибровать врага</button>
+      <button class="full copy" onclick="copyReport()">Скопировать отчёт (для чата / Клода)</button>
+    </div>
+    <div class="status" id="status">Готово. Начни с «Калибровать врага» или сразу жми тест.</div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>⚙ Настройки модели (тапни, чтобы раскрыть)</summary>
+      <div class="grid">
+        <label>Циклов на точку (точность)
+          <input id="cfgCycles" type="number" min="5" max="60" value="20">
+        </label>
+        <label>Лимит врагов вокруг 1 цели
+          <select id="cfgSurround">
+            <option value="5">5 врагов</option>
+            <option value="8" selected>8 врагов (база)</option>
+            <option value="12">12 врагов</option>
+          </select>
+        </label>
+        <label>Порог скелетов до Огра
+          <select id="cfgOgreTh">
+            <option value="0">0 (Огр первым)</option>
+            <option value="1" selected>1 скелет (v0.8+)</option>
+            <option value="2">2 скелета</option>
+          </select>
+        </label>
+        <label>Кайтинг Лучницы/Некра (−% урона)
+          <input id="cfgKite" type="number" min="0" max="70" value="40">
+        </label>
+        <label>Распределение агро в отряде
+          <select id="cfgAggro">
+            <option value="priority" selected>Агро Паладин/Огр (−55/−75 px)</option>
+            <option value="even">Равно по всем живым</option>
+            <option value="focus">Фокус в самый тонкий HP</option>
+          </select>
+        </label>
+        <label>Масштаб врагов для N &gt; 1
+          <select id="cfgSplit">
+            <option value="cap45" selected>Число до ×1.5 (кап 45), остальное статы</option>
+            <option value="sqrt">Поровну √Q число и √Q статы</option>
+            <option value="stats">Число соло (30), всё Q в статы</option>
+          </select>
+        </label>
+        <label>Базовый HP врага (волна 1)
+          <input id="cfgEnemyHp" type="number" min="40" max="2000" value="220">
+        </label>
+        <label>Базовый DPS врага (волна 1)
+          <input id="cfgEnemyDps" type="number" min="1" max="200" step="0.5" value="10.8">
+        </label>
+        <label>Реген между волнами (% Max HP)
+          <input id="cfgWaveHeal" type="number" min="0" max="100" value="35">
+        </label>
+        <label>Бездна 101+ (прирост HP/ATK)
+          <select id="cfgAbyss">
+            <option value="replace" selected>Единая ставка +1.0% / +0.8%</option>
+            <option value="stack">Поверх базы (+1.45% / +1.16%)</option>
+            <option value="off">Без усиления (как 1–100)</option>
+          </select>
+        </label>
+        <label>Правка Беатрис (−10% DR, +1% хил)
+          <select id="cfgBeatriceMode">
+            <option value="subtract" selected>Вычесть из 4/4 (v0.8+)</option>
+            <option value="none">Без врождённых (только вещи)</option>
+            <option value="double">Ошиб. дубль (не вычитать)</option>
+          </select>
+        </label>
+        <label>«Ульт за 2 каста» у Юлии
+          <select id="cfgJuliaMode">
+            <option value="gear70" selected>Только при f ≥ 70% (вещи)</option>
+            <option value="innate">Всегда в базе</option>
+            <option value="off">Выключен</option>
+          </select>
+        </label>
+      </div>
+      <div class="note">Капы строго зашиты: DR ≤ 65% (мультипликативно), вампиризм ≤ 25% (у Лучницы 0%). Автопрокачка героев по волнам отключена.</div>
+    </details>
+  </div>
+
+  <div class="card" id="output">
+    <div class="note">Здесь появятся таблицы и текстовый вывод.</div>
+  </div>
+</div>
+
+<textarea id="copyBuf" class="hidden-copy"></textarea>
+
+<script>
+// ==================== КОНСТАНТЫ «ЛАВКА 0.1» ====================
+const DR_CAP = 0.65;
+const MAX_WAVE_SIM = 200;
+const DT = 0.3;
+
+const HERO_DEFS = {
+  paladin: {
+    name: 'Паладин', hp: 740, atk: 62, cd: 0.82,
+    budgetM: 3.9, gearDR: 0.00, killHeal: 0.015,
+    aggroWeight: 2.8, endureCd: 0
+  },
+  necro: {
+    name: 'Некромант', hp: 430, atk: 50, cd: 0.80,
+    budgetM: 4.0, gearDR: 0.10, killHeal: 0.020,
+    aggroWeight: 0.75, endureCd: 0
+  },
+  archer: {
+    name: 'Лучница', hp: 390, atk: 58, cd: 0.66,
+    budgetM: 4.0, gearDR: 0.20, killHeal: 0.025,
+    aggroWeight: 0.65, endureCd: 0
+  },
+  beatrice: {
+    name: 'Беатрис', hp: 420, atk: 74, cd: 0.52,
+    budgetM: 4.0, gearDR: 0.35, killHeal: 0.040,
+    aggroWeight: 1.0, endureCd: 7.0
+  },
+  julia: {
+    name: 'Юлия', hp: 450, atk: 0, cd: 1.00,
+    budgetM: 4.0, gearDR: 0.35, killHeal: 0.040,
+    aggroWeight: 0.70, endureCd: 0
+  }
+};
+
+let lastMarkdownReport = '';
+
+function readCfg() {
+  return {
+    cycles: Math.max(5, Math.min(60, parseInt(document.getElementById('cfgCycles').value) || 20)),
+    surround: parseInt(document.getElementById('cfgSurround').value) || 8,
+    ogreTh: parseInt(document.getElementById('cfgOgreTh').value),
+    kiteDR: Math.max(0, Math.min(0.7, (parseFloat(document.getElementById('cfgKite').value) || 0) / 100)),
+    aggro: document.getElementById('cfgAggro').value,
+    split: document.getElementById('cfgSplit').value,
+    enemyHp: Math.max(40, parseFloat(document.getElementById('cfgEnemyHp').value) || 220),
+    enemyDps: Math.max(1, parseFloat(document.getElementById('cfgEnemyDps').value) || 18),
+    waveHeal: Math.max(0, Math.min(1, (parseFloat(document.getElementById('cfgWaveHeal').value) || 0) / 100)),
+    abyss: document.getElementById('cfgAbyss').value,
+    beatriceMode: document.getElementById('cfgBeatriceMode').value,
+    juliaMode: document.getElementById('cfgJuliaMode').value
+  };
+}
+
+function combineDR(...drs) {
+  let rem = 1;
+  for (let i = 0; i < drs.length; i++) {
+    const d = drs[i];
+    if (d > 0) rem *= (1 - Math.min(0.95, d));
+  }
+  return Math.min(DR_CAP, 1 - rem);
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function median(arr) {
+  const s = arr.slice().sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
+}
+
+// ==================== СОЗДАНИЕ ГЕРОЕВ ====================
+function makeHero(id, f, cfg, opts) {
+  const d = HERO_DEFS[id];
+  const mult = 1 + (d.budgetM - 1) * f;
+  
+  // КАП отхила и защиты выше f=1.0 для Бездны
+  const abF = Math.min(1, f);
+  let gearDR = d.gearDR * abF;
+  let killHeal = d.killHeal * abF;
+
+  if (id === 'beatrice') {
+    const bMode = (opts && opts.beatriceMode) || cfg.beatriceMode;
+    if (bMode === 'subtract') {
+      gearDR = 0.10 + (0.35 * abF - 0.10);
+      killHeal = 0.01 + (0.04 * abF - 0.01);
+    } else if (bMode === 'double') {
+      gearDR = combineDR(0.10, 0.35 * abF);
+      killHeal = 0.01 + 0.04 * abF;
+    }
+  }
+
+  let julia2Cast = false;
+  let censerBase = 0;
+  if (id === 'julia') {
+    const jMode = (opts && opts.juliaMode) || cfg.juliaMode;
+    julia2Cast = (jMode === 'innate') || (jMode === 'gear70' && f >= 0.70);
+    censerBase = f >= 0.90 ? 50 : (25 + 25 * Math.min(1, f));
+  }
+
+  const maxHp = d.hp * mult;
+  return {
+    id,
+    isSummon: false,
+    hp: maxHp,
+    maxHp,
+    atk: d.atk * mult,
+    mult,
+    cd: d.cd,
+    atkTimer: 0,
+    gearDR,
+    killHeal,
+    aggroWeight: d.aggroWeight,
+    endureMaxCd: d.endureCd,
+    endureTimer: 0,
+    tribTimer: 0, tribCd: 0,
+    shotCount: 0, rainCd: 0,
+    dashCd: 0, danceCd: 0,
+    summonTimer: 0, curseCd: 0,
+    ogresSpawned: 0, skelsSpawned: 0,
+    sacCd: 0, drBuffTimer: 0,
+    energy: 0, angelTimer: 0, censerTimer: 0,
+    julia2Cast, censerBase,
+    execThresh: (id === 'beatrice' && f >= 0.70) ? 0.06 : 0.01
+  };
+}
+
+function makeSummon(type, necro) {
+  if (type === 'ogre') {
+    const maxHp = 680 * necro.mult;
+    return {
+      id: 'ogre', isSummon: true,
+      hp: maxHp, maxHp,
+      atk: 52 * necro.mult, cd: 1.1, atkTimer: 0,
+      gearDR: 0.10, killHeal: 0, aggroWeight: 3.8,
+      endureMaxCd: 3.0, endureTimer: 0
+    };
+  }
+  const maxHp = 160 * necro.mult;
+  return {
+    id: 'skel', isSummon: true,
+    hp: maxHp, maxHp,
+    atk: 25 * necro.mult, cd: 0.95, atkTimer: 0,
+    gearDR: 0, killHeal: 0, aggroWeight: 1.2,
+    endureMaxCd: 0, endureTimer: 0
+  };
+}
+
+// ==================== ГЕНЕРАЦИЯ ВОЛНЫ ====================
+function getWaveScaling(w, N, Q, cfg) {
+  const soloCount = Math.min(30, Math.round(6 + 0.24 * (w - 1)));
+  let countMult = 1, statMult = 1;
+  if (N > 1 || Math.abs(Q - 1) > 1e-4) {
+    if (cfg.split === 'cap45') {
+      const t = Math.max(0, Math.min(1, (N - 1) / 4));
+      countMult = N === 1 ? 1 : (1 + 0.5 * t);
+      statMult = Q / countMult;
+    } else if (cfg.split === 'sqrt') {
+      countMult = Math.sqrt(Q);
+      statMult = Math.sqrt(Q);
+    } else {
+      countMult = 1;
+      statMult = Q;
+    }
+  }
+  const count = Math.max(1, Math.round(soloCount * countMult));
+
+  let hpMult, atkMult;
+  if (w <= 100) {
+    hpMult = Math.pow(1.0045, w - 1);
+    atkMult = Math.pow(1.0036, w - 1);
+  } else {
+    if (cfg.abyss === 'replace') {
+      hpMult = Math.pow(1.0045, 99) * Math.pow(1.01, w - 100);
+      atkMult = Math.pow(1.0036, 99) * Math.pow(1.008, w - 100);
+    } else if (cfg.abyss === 'stack') {
+      hpMult = Math.pow(1.0045, w - 1) * Math.pow(1.01, w - 100);
+      atkMult = Math.pow(1.0036, w - 1) * Math.pow(1.008, w - 100);
+    } else {
+      hpMult = Math.pow(1.0045, w - 1);
+      atkMult = Math.pow(1.0036, w - 1);
+    }
+  }
+  return { count, hpMult: hpMult * statMult, atkMult: atkMult * statMult };
+}
+// ==================== СИМУЛЯЦИЯ ОДНОГО ПРОГОНА ====================
+function simRun(heroIds, f, Q, cfg, seed, opts) {
+  const rng = mulberry32(seed);
+  const kiteDR = (opts && opts.kiteDR !== undefined) ? opts.kiteDR : cfg.kiteDR;
+  const ogreTh = (opts && opts.ogreTh !== undefined) ? opts.ogreTh : cfg.ogreTh;
+  const surroundCap = (opts && opts.surround !== undefined) ? opts.surround : cfg.surround;
+  const aggroMode = (opts && opts.aggro !== undefined) ? opts.aggro : cfg.aggro;
+  const N = heroIds.length;
+
+  const heroes = heroIds.map(id => makeHero(id, f, cfg, opts));
+  const summons = [];
+
+  for (let w = 1; w <= MAX_WAVE_SIM; w++) {
+    // СБРОС ПРИЗВЫВОВ НЕКРОМАНТА НА СТАРТЕ КАЖДОЙ ВОЛНЫ
+    summons.length = 0;
+    for (let i = 0; i < heroes.length; i++) {
+      if (heroes[i].id === 'necro') {
+        heroes[i].skelsSpawned = 0;
+        heroes[i].ogresSpawned = 0;
+        heroes[i].summonTimer = 0;
+      }
+    }
+
+    const sc = getWaveScaling(w, N, Q, cfg);
+    const enemies = [];
+    for (let i = 0; i < sc.count; i++) {
+      const isBoss = (w % 5 === 0) && (i === sc.count - 1);
+      const isBrute = !isBoss && ((i + 1) % 4 === 0);
+      const hm = isBoss ? 4.5 : (isBrute ? 2.0 : 1.0);
+      const am = isBoss ? 2.4 : (isBrute ? 1.5 : 1.0);
+      const eHp = cfg.enemyHp * sc.hpMult * hm;
+      enemies.push({
+        hp: eHp, maxHp: eHp,
+        dps: cfg.enemyDps * sc.atkMult * am * (0.9 + rng() * 0.2),
+        isBoss, mark: false, curse: 0
+      });
+    }
+
+    if (w > 1 && cfg.waveHeal > 0) {
+      for (let i = 0; i < heroes.length; i++) {
+        const h = heroes[i];
+        if (h.hp > 0) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * cfg.waveHeal);
+      }
+    }
+
+    let time = 0;
+    const hitCount = [];
+
+    while (enemies.length > 0 && time < 120) {
+      time += DT;
+      let aliveHeroes = 0;
+      let paladin = null, ogre = null, julia = null;
+      let squadDrBuff = 0;
+      for (let i = 0; i < heroes.length; i++) {
+        const h = heroes[i];
+        if (h.hp > 0) {
+          aliveHeroes++;
+          if (h.id === 'paladin') paladin = h;
+          if (h.id === 'julia') julia = h;
+          if (h.drBuffTimer > 0) squadDrBuff = Math.max(squadDrBuff, 0.20);
+        }
+      }
+      if (aliveHeroes === 0) return w;
+
+      for (let i = summons.length - 1; i >= 0; i--) {
+        if (summons[i].hp <= 0) summons.splice(i, 1);
+        else if (summons[i].id === 'ogre' && !ogre) ogre = summons[i];
+      }
+
+      const targets = [];
+      for (let i = 0; i < heroes.length; i++) if (heroes[i].hp > 0) targets.push(heroes[i]);
+      for (let i = 0; i < summons.length; i++) if (summons[i].hp > 0) targets.push(summons[i]);
+
+      hitCount.length = targets.length;
+      for (let i = 0; i < targets.length; i++) hitCount[i] = 0;
+
+      let focusOrder = null;
+      if (aggroMode === 'focus') {
+        focusOrder = targets.slice().sort((a, b) => a.hp - b.hp);
+      }
+
+      for (let eIdx = 0; eIdx < enemies.length; eIdx++) {
+        const e = enemies[eIdx];
+        if (e.curse > 0) e.curse -= DT;
+
+        let chosen = null, chosenIdx = -1;
+        if (aggroMode === 'focus') {
+          for (let k = 0; k < focusOrder.length; k++) {
+            const idx = targets.indexOf(focusOrder[k]);
+            if (hitCount[idx] < surroundCap) { chosen = targets[idx]; chosenIdx = idx; break; }
+          }
+        } else {
+          let availW = 0;
+          for (let k = 0; k < targets.length; k++) {
+            if (hitCount[k] < surroundCap) {
+              availW += (aggroMode === 'even' ? 1 : targets[k].aggroWeight);
+            }
+          }
+          if (availW > 0) {
+            let r = rng() * availW;
+            for (let k = 0; k < targets.length; k++) {
+              if (hitCount[k] < surroundCap) {
+                r -= (aggroMode === 'even' ? 1 : targets[k].aggroWeight);
+                if (r <= 0) { chosen = targets[k]; chosenIdx = k; break; }
+              }
+            }
+          }
+        }
+
+        if (!chosen) continue;
+        hitCount[chosenIdx]++;
+
+        let dmg = e.dps * DT;
+        if (chosen.id === 'archer' || chosen.id === 'necro') dmg *= (1 - kiteDR);
+        if (chosen.id === 'julia' && chosen.angelTimer > 0) dmg *= 0.65;
+
+        if (!chosen.isSummon && ogre && chosen !== ogre && ogre.hp > 0) {
+          const redir = dmg * 0.45;
+          dmg -= redir;
+          applyDmg(ogre, redir * (1 - squadDrBuff));
+        }
+        if (paladin && paladin.tribTimer > 0 && chosen !== paladin && !chosen.isSummon && paladin.hp > 0) {
+          const redir = dmg * 0.40;
+          dmg -= redir;
+          applyDmg(paladin, redir * 0.75 * (1 - combineDR(paladin.gearDR, 0.25, squadDrBuff)));
+        }
+
+        let selfDR = chosen.gearDR || 0;
+        let activeDR = 0;
+        if (chosen.id === 'paladin') {
+          const surroundPct = Math.min(0.30, hitCount[chosenIdx] * 0.06);
+          selfDR = combineDR(selfDR, surroundPct);
+          if (chosen.tribTimer > 0) activeDR = 0.25;
+        }
+        const totalDR = combineDR(selfDR, activeDR, squadDrBuff);
+        applyDmg(chosen, dmg * (1 - totalDR));
+      }
+
+      const killEnemy = (idx, killer) => {
+        enemies[idx] = enemies[enemies.length - 1];
+        enemies.pop();
+        if (killer && killer.hp > 0 && killer.killHeal > 0) {
+          killer.hp = Math.min(killer.maxHp, killer.hp + killer.maxHp * killer.killHeal);
+        }
+        if (killer && killer.id === 'beatrice') {
+          if (ogre && ogre.hp > 0) ogre.hp = Math.min(ogre.maxHp, ogre.hp + ogre.maxHp * 0.24);
+          if (paladin && paladin.hp > 0) paladin.hp = Math.min(paladin.maxHp, paladin.hp + paladin.maxHp * 0.20);
+        }
+      };
+
+      const hitEnemyAt = (idx, rawDmg, killer, markExec) => {
+        if (idx < 0 || idx >= enemies.length) return false;
+        const e = enemies[idx];
+        const dmg = rawDmg * (e.curse > 0 ? 1.18 : 1.0);
+        e.hp -= dmg;
+        if (markExec) e.mark = true;
+        const execLim = (killer && killer.id === 'beatrice') ? (e.isBoss ? Math.min(0.03, killer.execThresh) : killer.execThresh) : 0;
+        if (e.hp <= 0 || (e.mark && execLim > 0 && e.hp <= e.maxHp * execLim)) {
+          killEnemy(idx, killer);
+          return true;
+        }
+        return false;
+      };
+
+      for (let i = 0; i < targets.length && enemies.length > 0; i++) {
+        const u = targets[i];
+        if (u.hp <= 0) continue;
+
+        if (u.endureTimer > 0) u.endureTimer -= DT;
+        if (u.tribTimer > 0) u.tribTimer -= DT;
+        if (u.tribCd > 0) u.tribCd -= DT;
+        if (u.rainCd > 0) u.rainCd -= DT;
+        if (u.dashCd > 0) u.dashCd -= DT;
+        if (u.danceCd > 0) u.danceCd -= DT;
+        if (u.curseCd > 0) u.curseCd -= DT;
+        if (u.sacCd > 0) u.sacCd -= DT;
+        if (u.drBuffTimer > 0) u.drBuffTimer -= DT;
+        if (u.angelTimer > 0) u.angelTimer -= DT;
+        u.atkTimer -= DT;
+
+        if (u.id === 'paladin') {
+          if (u.tribCd <= 0 && enemies.length >= 2) {
+            u.tribTimer = 4.5; u.tribCd = 8.5;
+          }
+          if (u.atkTimer <= 0) {
+            u.atkTimer += u.cd;
+            hitEnemyAt(0, u.atk, u, false);
+            for (let s = 0; s < 2 && enemies.length > 0; s++) {
+              hitEnemyAt(Math.min(enemies.length - 1, s + 1), u.atk * 0.72, u, false);
+            }
+          }
+        } else if (u.id === 'archer') {
+          if (u.rainCd <= 0 && enemies.length >= 3) {
+            u.rainCd = 6.5;
+            for (let k = Math.min(4, enemies.length) - 1; k >= 0; k--) hitEnemyAt(k, u.atk * 1.25, u, false);
+          }
+          if (u.atkTimer <= 0 && enemies.length > 0) {
+            u.atkTimer += u.cd; u.shotCount++;
+            if (u.shotCount % 3 === 0) {
+              let pMult = 1.2;
+              for (let k = Math.min(4, enemies.length) - 1; k >= 0; k--) {
+                hitEnemyAt(k, u.atk * pMult, u, false);
+                pMult *= 0.82;
+              }
+            } else hitEnemyAt(0, u.atk, u, false);
+          }
+        } else if (u.id === 'beatrice') {
+          if (u.danceCd <= 0 && enemies.length > 0) {
+            u.danceCd = 7.5; hitEnemyAt(0, u.atk * 2.15, u, true);
+            if (ogre && ogre.hp > 0) ogre.hp = Math.min(ogre.maxHp, ogre.hp + ogre.maxHp * 0.24);
+          } else if (u.dashCd <= 0 && enemies.length > 0) {
+            u.dashCd = 4.2; hitEnemyAt(0, u.atk * 1.65, u, true);
+          } else if (u.atkTimer <= 0 && enemies.length > 0) {
+            u.atkTimer += u.cd; hitEnemyAt(0, u.atk, u, false);
+          }
+        } else if (u.id === 'necro') {
+          u.summonTimer -= DT;
+          if (u.summonTimer <= 0 && summons.length < 5) {
+            u.summonTimer = 3.1;
+            const hasOgre = summons.some(s => s.id === 'ogre' && s.hp > 0);
+            if (!hasOgre && u.skelsSpawned >= ogreTh) {
+              summons.push(makeSummon('ogre', u));
+              u.ogresSpawned++;
+            } else {
+              summons.push(makeSummon('skel', u));
+              u.skelsSpawned++;
+            }
+          }
+          if (u.curseCd <= 0 && enemies.length > 0) {
+            u.curseCd = 3.5;
+            for (let k = 0; k < Math.min(3, enemies.length); k++) enemies[k].curse = 3.5;
+          }
+          if (u.atkTimer <= 0 && enemies.length > 0) { u.atkTimer += u.cd; hitEnemyAt(0, u.atk, u, false); }
+        }        } else if (u.id === 'julia') {
+          // Синергия молитвы: 3+ живых союзника (включая Огра) = 100% скорость заряда, иначе 65%
+          const alliesCount = (aliveHeroes - 1) + (ogre && ogre.hp > 0 ? 1 : 0);
+          const prayerRate = alliesCount >= 3 ? 1.0 : 0.65;
+
+          // Артефакт на CDR (примерно по f: 0% / -15% / -25% / -35%)
+          const cdr = f >= 0.90 ? 0.35 : (f >= 0.70 ? 0.25 : (f >= 0.50 ? 0.15 : 0));
+          const ultCdEff = 40 * (1 - cdr);
+
+          // Пассивный набор энергии к ульте (40с база -> 100 энергии)
+          if (u.angelTimer <= 0) {
+            u.energy += (100 / ultCdEff) * DT * prayerRate;
+          }
+
+          // Активка «Самопожертвование»: 12% от ТЕКУЩЕГО HP, отключается ниже 35% HP
+          const sacCost = 0.12;
+          const sacGain = u.julia2Cast ? 35 : 22;
+          if (u.angelTimer <= 0 && u.sacCd <= 0 && u.hp > u.maxHp * 0.35) {
+            u.hp -= u.hp * sacCost;
+            u.drBuffTimer = 5.0;
+            u.energy += sacGain * prayerRate;
+            u.sacCd = 5.0;
+          }
+
+          // Переход в форму Ледяной скорби (Sorrow) на 8 сек
+          if (u.angelTimer <= 0 && u.energy >= 100) {
+            u.energy = 0;
+            u.angelTimer = 8.0;
+          }
+
+          if (u.angelTimer > 0) {
+            if (u.atkTimer <= 0) {
+              u.atkTimer += 0.7;
+              const sorrowDmg = 95 * Math.min(2.5, u.mult * Math.pow(1.002, Math.max(0, w - 100)));
+              for (let k = Math.min(5, enemies.length) - 1; k >= 0; k--) {
+                hitEnemyAt(k, sorrowDmg, u, false);
+              }
+            }
+          } else {
+            u.censerTimer -= DT;
+            if (u.censerTimer <= 0 && enemies.length > 0) {
+              u.censerTimer = 1.0;
+              for (let k = Math.min(3, enemies.length) - 1; k >= 0; k--) {
+                hitEnemyAt(k, u.censerBase * Math.min(2.0, u.mult), u, false);
+              }
+            }
+          }
+        }
+ hitEnemyAt(0, u.atk, u, false);
+        }
+      }
+    }
+    if (enemies.length > 0 || !heroes.some(h => h.hp > 0)) return w;
+  }
+  return MAX_WAVE_SIM + 1;
+}
+
+function applyDmg(t, dmg) {
+  if (dmg <= 0 || t.hp <= 0) return;
+  if (t.hp - dmg <= 0) {
+    if (t.endureMaxCd > 0 && t.endureTimer <= 0) { t.hp = 1; t.endureTimer = t.endureMaxCd; }
+    else t.hp = 0;
+  } else t.hp -= dmg;
+}
+function runBatch(heroIds, f, Q, cfg, opts) {
+  const res = [];
+  for (let c = 0; c < cfg.cycles; c++) res.push(simRun(heroIds, f, Q, cfg, 1000 + c * 97, opts));
+  return median(res);
+}
+function fmtW(w) {
+  if (w > MAX_WAVE_SIM) return `<span class="ok">${MAX_WAVE_SIM}+</span>`;
+  if (w >= 101) return `<span class="ok">${w}</span>`;
+  if (w >= 85) return `<span class="warn">${w}</span>`;
+  return `${w}`;
+}
+function setStatus(txt) { document.getElementById('status').textContent = txt; }
+function render(title, headers, rows, note, mdText) {
+  let html = `<h2>${title}</h2><div class="tbl-wrap"><table><thead><tr>` + headers.map(h => `<th>${h}</th>`).join('') + `</tr></thead><tbody>`;
+  rows.forEach(r => { html += `<tr>` + r.map(c => `<td>${c}</td>`).join('') + `</tr>`; });
+  html += `</tbody></table></div>` + (note ? `<div class="note">${note}</div>` : '');
+  document.getElementById('output').innerHTML = html;
+  lastMarkdownReport = mdText;
+}
+
+function runTask(task) {
+  setStatus('Считаю...');
+  setTimeout(() => {
+    const cfg = readCfg(), t0 = performance.now();
+    if (task === 'calibrate') {
+      let lo = 4, hi = 60, best = 10.8;
+      for (let step = 0; step < 12; step++) {
+        const mid = (lo + hi) / 2;
+        const w = runBatch(['paladin'], 0.90, 1.0, Object.assign({}, cfg, { enemyDps: mid }));
+        best = mid;
+        if (w >= 101) lo = mid; else hi = mid;
+      }
+      best = Math.round(best * 10) / 10;
+      document.getElementById('cfgEnemyDps').value = best;
+      const cf = Object.assign({}, cfg, { enemyDps: best });
+      const ws = [0, 0.3, 0.5, 0.7, 0.9].map(f => runBatch(['paladin'], f, 1.0, cf));
+      render(`Калибровка: baseDps = ${best}`, ['Доля f', '0%', '30%', '50%', '70%', '90%'],
+        [['Паладин (соло)', ...ws.map(fmtW)]],
+        `Подобрано за ${(performance.now()-t0).toFixed(0)} мс.`,
+        `Калибровка baseDps=${best} (enemyHp=${cfg.enemyHp}, waveHeal=${Math.round(cfg.waveHeal*100)}%, surround=${cfg.surround})\nПаладин соло: 0%→W${ws[0]} | 30%→W${ws[1]} | 50%→W${ws[2]} | 70%→W${ws[3]} | 90%→W${ws[4]}`);
+      setStatus(`Готово: baseDps установлен на ${best}`);
+    } else if (task === 'duo') {
+      const qs = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2.0, 2.2], rows = [];
+      let md = `### Дуэт N=2 (Паладин + Лучница) при f=90%, surround=${cfg.surround}, split=${cfg.split}\n| Q | Агро Пал. | Равно | Фокус HP | Без кайта |\n|---|---|---|---|---|\n`;
+      for (const q of qs) {
+        const wP = runBatch(['paladin','archer'], 0.90, q, cfg, { aggro: 'priority' });
+        const wE = runBatch(['paladin','archer'], 0.90, q, cfg, { aggro: 'even' });
+        const wF = runBatch(['paladin','archer'], 0.90, q, cfg, { aggro: 'focus' });
+        const wN = runBatch(['paladin','archer'], 0.90, q, cfg, { aggro: 'priority', kiteDR: 0 });
+        rows.push([`Q = ${q.toFixed(1)}`, fmtW(wP), fmtW(wE), fmtW(wF), fmtW(wN)]);
+        md += `| ${q.toFixed(1)} | ${wP} | ${wE} | ${wF} | ${wN} |\n`;
+      }
+      render('Аномалия дуэта N=2 (Паладин + Лучница, f=90%)', ['Множ. Q', 'Агро Пал.', 'Равно', 'Фокус HP', 'Без кайта'], rows, `Время: ${(performance.now()-t0).toFixed(0)} мс.`, md);
+      setStatus(`Готово (${(performance.now()-t0).toFixed(0)} мс)`);
+    } else if (task === 'curves') {
+      const fs = [0.30, 0.50, 0.70, 0.80, 0.90, 1.00], rows = [];
+      let md = `### Кривые 5 героев (соло, surround=${cfg.surround}, ogreTh=${cfg.ogreTh}, kite=${Math.round(cfg.kiteDR*100)}%)\n| Герой | 30% | 50% | 70% | 80% | 90% | 100% |\n|---|---|---|---|---|---|---|\n`;
+      for (const id of ['paladin','necro','archer','beatrice','julia']) {
+        const vs = fs.map(f => runBatch([id], f, 1.0, cfg));
+        rows.push([HERO_DEFS[id].name, ...vs.map(fmtW)]);
+        md += `| ${HERO_DEFS[id].name} | ${vs.join(' | ')} |\n`;
+      }
+      for (const id of ['necro','archer']) {
+        const vs = fs.map(f => runBatch([id], f, 1.0, cfg, { kiteDR: 0 }));
+        rows.push([HERO_DEFS[id].name + ' (0% кайт)', ...vs.map(fmtW)]);
+        md += `| ${HERO_DEFS[id].name} (0% кайт) | ${vs.join(' | ')} |\n`;
+      }
+      render('Кривые соло-прогрессии (медиана волны)', ['Герой', '30%', '50%', '70%', '80%', '90%', '100%'], rows, `Время: ${(performance.now()-t0).toFixed(0)} мс.`, md);
+      setStatus(`Готово (${(performance.now()-t0).toFixed(0)} мс)`);
+    } else if (task === 'jb') {
+      const fs = [0.30, 0.50, 0.70, 0.90, 1.00], rows = [];
+      const cases = [
+        ['Беатрис: без врожд.', 'beatrice', { beatriceMode: 'none' }],
+        ['Беатрис: вычет (v0.8+)', 'beatrice', { beatriceMode: 'subtract' }],
+        ['Беатрис: дубль (риск)', 'beatrice', { beatriceMode: 'double' }],
+        ['Юлия: ульт 2 каста выкл.', 'julia', { juliaMode: 'off' }],
+        ['Юлия: 2 каста при f≥70%', 'julia', { juliaMode: 'gear70' }],
+        ['Юлия: 2 каста в базе', 'julia', { juliaMode: 'innate' }]
+      ];
+      let md = `### A/B тест Беатрис и Юлии\n| Вариант | 30% | 50% | 70% | 90% | 100% |\n|---|---|---|---|---|---|\n`;
+      for (const [label, id, opts] of cases) {
+        const vs = fs.map(f => runBatch([id], f, 1.0, cfg, opts));
+        rows.push([label, ...vs.map(fmtW)]);
+        md += `| ${label} | ${vs.join(' | ')} |\n`;
+      }
+      render('A/B проверка правок Беатрис и Юлии', ['Вариант', '30%', '50%', '70%', '90%', '100%'], rows, `Время: ${(performance.now()-t0).toFixed(0)} мс.`, md);
+      setStatus(`Готово (${(performance.now()-t0).toFixed(0)} мс)`);
+    } else if (task === 'squad') {
+      const comps = [
+        ['N=1 Паладин', ['paladin'], 1.0],
+        ['N=2 Пал+Луч', ['paladin','archer'], 1.2],
+        ['N=3 +Некр', ['paladin','archer','necro'], 1.8],
+        ['N=4 +Беатрис', ['paladin','beatrice','archer','necro'], 3.0],
+        ['N=5 Все (Q=3.5)', ['paladin','beatrice','archer','necro','julia'], 3.5],
+        ['N=5 Все (Q=4.0)', ['paladin','beatrice','archer','necro','julia'], 4.0]
+      ], rows = [];
+      let md = `### Таблица Q (N=1…5), split=${cfg.split}, aggro=${cfg.aggro}\n| Состав | Q | 50% | 70% | 90% | 100% |\n|---|---|---|---|---|---|\n`;
+      for (const [name, ids, q] of comps) {
+        const vs = [0.50, 0.70, 0.90, 1.00].map(f => runBatch(ids, f, q, cfg));
+        rows.push([name, q.toFixed(1), ...vs.map(fmtW)]);
+        md += `| ${name} | ${q.toFixed(1)} | ${vs.join(' | ')} |\n`;
+      }
+      render(`Скейлинг отряда Q (${cfg.split})`, ['Состав', 'Q', '50%', '70%', '90%', '100%'], rows, `Время: ${(performance.now()-t0).toFixed(0)} мс.`, md);
+      setStatus(`Готово (${(performance.now()-t0).toFixed(0)} мс)`);
+    } else if (task === 'abyss') {
+      const fs = [0.90, 1.00, 1.10, 1.20, 1.25, 1.30], rows = [];
+      const modes = [['off', 'Без усиления (база)'], ['replace', 'Единая (+1.0% / +0.8%)'], ['stack', 'Поверх базы (+1.45% / +1.16%)']];
+      let md = `### Бездна 101+ (Паладин соло)\n| Формула | 90% | 100% | 110% | 120% | 125% | 130% |\n|---|---|---|---|---|---|---|\n`;
+      for (const [k, label] of modes) {
+        const c2 = Object.assign({}, cfg, { abyss: k });
+        const vs = fs.map(f => runBatch(['paladin'], f, 1.0, c2));
+        rows.push([label, ...vs.map(fmtW)]);
+        md += `| ${label} | ${vs.join(' | ')} |\n`;
+      }
+      render('Глубина Бездны 101+ (Паладин соло)', ['Формула 101+', '90%', '100%', '110%', '120%', '125%', '130%'], rows, `Потолок: волна ${MAX_WAVE_SIM}.`, md);
+      setStatus(`Готово (${(performance.now()-t0).toFixed(0)} мс)`);
+    }
+  }, 15);
+}
+function copyReport() {
+  if (!lastMarkdownReport) { setStatus('Сначала запусти любой тест.'); return; }
+  const ta = document.getElementById('copyBuf');
+  ta.value = lastMarkdownReport; ta.select();
+  const ok = () => setStatus('Отчёт скопирован в буфер!');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastMarkdownReport).then(ok, () => { document.execCommand('copy'); ok(); });
+  } else { document.execCommand('copy'); ok(); }
+}
+</script>
+</body>
+</html>
