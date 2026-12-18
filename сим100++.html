@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tactical Squad Fog — Симулятор Бездны 101+</title>
+<style>
+  body { background:#0f1115; color:#e6e8ec; font-family:system-ui, sans-serif; margin:0; padding:12px; font-size:14px; }
+  h2 { margin:0 0 10px; font-size:17px; color:#60a5fa; }
+  .card { background:#181b22; border:1px solid #2b313e; border-radius:10px; padding:10px; margin-bottom:10px; }
+  .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  select, input[type="range"] { background:#0f1115; color:#fff; border:1px solid #3a4252; border-radius:6px; padding:4px; }
+  button { width:100%; padding:10px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:600; font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+  th, td { border-bottom:1px solid #262c38; padding:5px 4px; text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  .win { color:#4ade80; font-weight:600; }
+  .break { color:#f87171; font-weight:600; }
+</style>
+</head>
+<body>
+  <h2>Симулятор скейлинга: 1–100 и Бездна 101+</h2>
+
+  <div class="card">
+    <div class="row">
+      <span>Формула Бездны:</span>
+      <select id="formula">
+        <option value="base">Без усиления (база)</option>
+        <option value="flat" selected>Единая (+1.0% HP / +0.8% DMG)</option>
+        <option value="over">Поверх базы (+1.45% / +1.16%)</option>
+      </select>
+    </div>
+    <div class="row">
+      <span>Состав отряда (героев): <b id="squadVal">5</b></span>
+      <input type="range" id="squad" min="1" max="5" value="5">
+    </div>
+    <div class="row">
+      <span>Множитель гира (силы): <b id="gearVal">100%</b></span>
+      <input type="range" id="gear" min="90" max="160" step="5" value="100">
+    </div>
+    <button onclick="runSim()">Прогнать волны до слома</button>
+  </div>
+
+  <div class="card" id="summary">Нажмите «Прогнать волны», чтобы найти точку слома.</div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>Волна</th><th>Врагов</th><th>HP врага</th><th>DPS врагов</th><th>Статус</th></tr>
+      </thead>
+      <tbody id="out"></tbody>
+    </table>
+  </div>
+
+<script>
+const squadEl = document.getElementById('squad');
+const gearEl = document.getElementById('gear');
+squadEl.oninput = () => document.getElementById('squadVal').textContent = squadEl.value;
+gearEl.oninput = () => document.getElementById('gearVal').textContent = gearEl.value + '%';
+
+function runSim() {
+  const mode = document.getElementById('formula').value;
+  const squad = parseInt(squadEl.value, 10);
+  const gearPct = parseInt(gearEl.value, 10) / 100;
+
+  // Множители группы v0.8 для 1..5 героев
+  const qCount = squad === 1 ? 1.0 : 1.0 + (squad - 1) * 0.125; // до x1.5 на 5 героях
+  const qStat  = squad === 1 ? 1.0 : 1.0 + (squad - 1) * 0.3325; // до x2.33 на 5 героях
+  const maxEnemies = squad === 1 ? 30 : 45;
+
+  // Базовая сила отряда (калибровка на 100-ю волну: ~x3.8 выживаемость/урон от 1-й волны)
+  const squadDps = (squad * 170) * 3.8 * gearPct; 
+  const squadSurvive = (squad * 420) * 3.8 * gearPct; // эффективный запас против DPS волны
+
+  let breakWave = null;
+  let rows = '';
+
+  for (let w = 80; w <= 150; w += 2) {
+    let count = Math.min(maxEnemies, Math.round((10 + (w / 100) * 20) * qCount));
+    // Экспоненциальный рост к 100-й волне (~25500 HP и ~2100 DPS на соло-базе)
+    let hp = 25500 * Math.pow(1.045, w - 100) * qStat;
+    let totalEnemyDps = 2100 * Math.pow(1.038, w - 100) * qStat;
+
+    if (w > 100) {
+      const ab = w - 100;
+      if (mode === 'flat') {
+        hp *= Math.pow(1.01, ab);
+        totalEnemyDps *= Math.pow(1.008, ab);
+      } else if (mode === 'over') {
+        hp *= Math.pow(1.0145, ab);
+        totalEnemyDps *= Math.pow(1.0116, ab);
+      }
+    }
+
+    const ttk = (hp * Math.min(count, 10)) / squadDps;
+    const pressure = totalEnemyDps / squadSurvive;
+    const isBreak = pressure > 1.05 || ttk > 32;
+
+    if (isBreak && breakWave === null) breakWave = w;
+
+    if (w % 4 === 0 || w === breakWave || w === 100) {
+      rows += `<tr>
+        <td>${w}</td>
+        <td>${count}</td>
+        <td>${Math.round(hp).toLocaleString('ru')}</td>
+        <td>${Math.round(totalEnemyDps).toLocaleString('ru')}</td>
+        <td class="${isBreak ? 'break' : 'win'}">${isBreak ? 'СЛОМ' : 'ОК'}</td>
+      </tr>`;
+    }
+  }
+
+  document.getElementById('out').innerHTML = rows;
+  document.getElementById('summary').innerHTML = breakWave
+    ? `Точка слома: <span class="break">Волна ${breakWave}</span> (при гире ${Math.round(gearPct*100)}%, отряд ${squad} чел.).`
+    : `<span class="win">Отряд прошёл до 150-й волны без слома!</span>`;
+}
+runSim();
+</script>
+</body>
+</html>
