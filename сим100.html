@@ -10,7 +10,8 @@
   .card { background:#181b22; border:1px solid #2b313e; border-radius:10px; padding:10px; margin-bottom:10px; }
   .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
   select, input[type="range"] { background:#0f1115; color:#fff; border:1px solid #3a4252; border-radius:6px; padding:4px; }
-  button { width:100%; padding:10px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:600; font-size:14px; }
+  button { width:100%; padding:10px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:600; font-size:14px; cursor:pointer; }
+  button:active { transform:scale(0.98); }
   table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
   th, td { border-bottom:1px solid #262c38; padding:5px 4px; text-align:right; }
   th:first-child, td:first-child { text-align:left; }
@@ -38,7 +39,7 @@
       <span>Множитель гира (силы): <b id="gearVal">100%</b></span>
       <input type="range" id="gear" min="90" max="160" step="5" value="100">
     </div>
-    <button onclick="runSim()">Прогнать волны до слома</button>
+    <button id="runBtn" type="button">Прогнать волны до слома</button>
   </div>
 
   <div class="card" id="summary">Нажмите «Прогнать волны», чтобы найти точку слома.</div>
@@ -55,6 +56,8 @@
 <script>
 const squadEl = document.getElementById('squad');
 const gearEl = document.getElementById('gear');
+const runBtn = document.getElementById('runBtn');
+
 squadEl.oninput = () => document.getElementById('squadVal').textContent = squadEl.value;
 gearEl.oninput = () => document.getElementById('gearVal').textContent = gearEl.value + '%';
 
@@ -70,14 +73,13 @@ function runSim() {
 
   // Базовая сила отряда (калибровка на 100-ю волну: ~x3.8 выживаемость/урон от 1-й волны)
   const squadDps = (squad * 170) * 3.8 * gearPct; 
-  const squadSurvive = (squad * 420) * 3.8 * gearPct; // эффективный запас против DPS волны
+  const squadSurvive = (squad * 420) * 3.8 * gearPct;
 
   let breakWave = null;
   let rows = '';
 
   for (let w = 80; w <= 150; w += 2) {
     let count = Math.min(maxEnemies, Math.round((10 + (w / 100) * 20) * qCount));
-    // Экспоненциальный рост к 100-й волне (~25500 HP и ~2100 DPS на соло-базе)
     let hp = 25500 * Math.pow(1.045, w - 100) * qStat;
     let totalEnemyDps = 2100 * Math.pow(1.038, w - 100) * qStat;
 
@@ -114,6 +116,20 @@ function runSim() {
     ? `Точка слома: <span class="break">Волна ${breakWave}</span> (при гире ${Math.round(gearPct*100)}%, отряд ${squad} чел.).`
     : `<span class="win">Отряд прошёл до 150-й волны без слома!</span>`;
 }
+
+function triggerRun(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  runSim();
+  runBtn.focus();
+  try {
+    document.execCommand('unselect', false, null);
+  } catch(err) {}
+}
+
+runBtn.addEventListener('click', triggerRun, { passive: false });
 runSim();
 </script>
 </body>
