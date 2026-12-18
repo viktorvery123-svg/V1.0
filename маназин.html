@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TSF — Симулятор магазина и Бездны</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181c24;
+    --border: #2a3140;
+    --accent: #d97706;
+    --accent-soft: #f59e0b;
+    --ok: #22c55e;
+    --warn: #eab308;
+    --bad: #ef4444;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 12px;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px; line-height: 1.4;
+  }
+  h1 {
+    font-size: 16px; margin: 0 0 10px 0;
+    color: var(--accent-soft); letter-spacing: 0.5px;
+    text-transform: uppercase; text-align: center;
+  }
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 12px; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 8px 0; letter-spacing: 0.6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .row:last-child { margin-bottom: 0; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .val {
+    font-weight: 700; color: var(--accent-soft);
+    min-width: 52px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .shop-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .shop-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .item-info { flex: 1; }
+  .item-name { font-weight: 600; font-size: 14px; }
+  .item-sub { font-size: 11px; color: var(--muted); }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  button {
+    background: #252b38; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; width: 32px; height: 32px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  button:active { background: var(--accent); color: #000; }
+  .lvl {
+    min-width: 24px; text-align: center; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-reset {
+    width: auto; height: auto; padding: 4px 10px; font-size: 11px;
+    font-weight: 600; text-transform: uppercase;
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .stat-box {
+    background: #12151c; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; text-align: center;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); }
+  .stat-val { font-size: 17px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .waves { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+  .wave-row {
+    display: grid; grid-template-columns: 44px 1fr 56px; align-items: center;
+    gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+  .bar-bg {
+    height: 10px; background: #0c0e12; border-radius: 5px; overflow: hidden;
+    border: 1px solid #222733;
+  }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.15s; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); }
+  select {
+    background: #12151c; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<h1>TSF • Симулятор Бездны</h1>
+
+<!-- КОНФИГУРАЦИЯ -->
+<div class="panel">
+  <div class="panel-title">
+    <span>Конфиг баланса</span>
+    <select id="formulaMode">
+      <option value="base">Base (базовая)</option>
+      <option value="flat">Flat (ровная)</option>
+      <option value="over">Over Base (жёсткая)</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <span style="min-width:110px">Шаг баффа (%)</span>
+    <input type="range" id="buffStep" min="1" max="15" step="1" value="7">
+    <span class="val" id="buffStepVal">+7%</span>
+  </div>
+
+  <div class="row">
+    <span style="min-width:110px">Гир отряда (%)</span>
+    <input type="range" id="gearPct" min="100" max="300" step="10" value="160">
+    <span class="val" id="gearPctVal">160%</span>
+  </div>
+</div>
+
+<!-- МАГАЗИН -->
+<div class="panel">
+  <div class="panel-title">
+    <span>Магазин Бездны</span>
+    <button class="btn-reset" id="resetBtn">Сброс</button>
+  </div>
+
+  <div class="shop-item">
+    <div class="item-info">
+      <div class="item-name">Урон отряда</div>
+      <div class="item-sub" id="subDmg">+0% к базовому DPS</div>
+    </div>
+    <div class="stepper">
+      <button onclick="chg('dmg', -1)">−</button>
+      <span class="lvl" id="lvlDmg">0</span>
+      <button onclick="chg('dmg', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="shop-item">
+    <div class="item-info">
+      <div class="item-name">Щит / Выживаемость</div>
+      <div class="item-sub" id="subDef">+0% к базовому щиту</div>
+    </div>
+    <div class="stepper">
+      <button onclick="chg('def', -1)">−</button>
+      <span class="lvl" id="lvlDef">0</span>
+      <button onclick="chg('def', 1)">+</button>
+    </div>
+  </div>
+
+  <div class="shop-item">
+    <div class="item-info">
+      <div class="item-name">Синергия отряда</div>
+      <div class="item-sub" id="subSyn">×1.00 общий множитель</div>
+    </div>
+    <div class="stepper">
+      <button onclick="chg('syn', -1)">−</button>
+      <span class="lvl" id="lvlSyn">0</span>
+      <button onclick="chg('syn', 1)">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- ИТОГИ -->
+<div class="panel">
+  <div class="panel-title"><span>Расчёт отряда</span></div>
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-label">Финальный DPS</div>
+      <div class="stat-val" id="outDps">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Финальный Щит</div>
+      <div class="stat-val" id="outDef">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Потолок (стена)</div>
+      <div class="stat-val" id="outWall">103</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Всего уровней</div>
+      <div class="stat-val" id="outTotalLvl">0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ВОЛНЫ -->
+<div class="panel">
+  <div class="panel-title">
+    <span>Волны 98–125 (запас прочности)</span>
+    <span style="font-size:10px;">зелёный — норма • красный — стена</span>
+  </div>
+  <div class="waves" id="wavesList"></div>
+</div>
+
+<script>
+  // ===== НАСТРАИВАЕМЫЕ БАЗОВЫЕ ПЕРЕМЕННЫЕ =====
+  const CONFIG = {
+    baseDps: 1000,       // базовый урон отряда без гира и магазина
+    baseShield: 1000,    // базовый щит отряда без гира и магазина
+    buffStep: 7,         // шаг одного уровня в магазине (+7%)
+    gearPct: 160,        // множитель гира в %
+    // базовое давление врагов на 100-й волне (калибровка под стену 103-105 при 160% гире и 0 магазине)
+    wave100Threat: 1520,
+    waveGrowth: {
+      base: 1.045,       // стандартный рост за волну
+      flat: 1.028,       // более ровный рост
+      over: 1.065        // жёсткий рост (Over Base)
+    }
+  };
+
+  const shop = { dmg: 0, def: 0, syn: 0 };
+
+  function chg(key, delta) {
+    shop[key] = Math.max(0, Math.min(30, shop[key] + delta));
+    update();
+  }
+
+  function update() {
+    CONFIG.buffStep = parseInt(document.getElementById('buffStep').value, 10);
+    CONFIG.gearPct = parseInt(document.getElementById('gearPct').value, 10);
+    const mode = document.getElementById('formulaMode').value;
+
+    document.getElementById('buffStepVal').textContent = '+' + CONFIG.buffStep + '%';
+    document.getElementById('gearPctVal').textContent = CONFIG.gearPct + '%';
+
+    const gearMult = CONFIG.gearPct / 100;
+    const dmgBonus = shop.dmg * CONFIG.buffStep;
+    const defBonus = shop.def * CONFIG.buffStep;
+    const synMult = 1 + (shop.syn * CONFIG.buffStep) / 100;
+
+    // Формула: База * Гир * (1 + Магазин/100) * Синергия
+    const finalDps = CONFIG.baseDps * gearMult * (1 + dmgBonus / 100) * synMult;
+    const finalShield = CONFIG.baseShield * gearMult * (1 + defBonus / 100) * synMult;
+
+    document.getElementById('lvlDmg').textContent = shop.dmg;
+    document.getElementById('lvlDef').textContent = shop.def;
+    document.getElementById('lvlSyn').textContent = shop.syn;
+
+    document.getElementById('subDmg').textContent = `+${dmgBonus}% к базовому DPS`;
+    document.getElementById('subDef').textContent = `+${defBonus}% к базовому щиту`;
+    document.getElementById('subSyn').textContent = `×${synMult.toFixed(2)} общий множитель`;
+
+    document.getElementById('outDps').textContent = Math.round(finalDps);
+    document.getElementById('outDef').textContent = Math.round(finalShield);
+    document.getElementById('outTotalLvl').textContent = shop.dmg + shop.def + shop.syn;
+
+    // Эффективная мощь отряда (среднее по атаке и защите)
+    const squadPower = (finalDps + finalShield) / 2;
+    const growth = CONFIG.waveGrowth[mode];
+
+    const list = document.getElementById('wavesList');
+    list.innerHTML = '';
+
+    let wallWave = '125+';
+    let wallFound = false;
+
+    for (let w = 98; w <= 125; w++) {
+      const threat = CONFIG.wave100Threat * Math.pow(growth, w - 100);
+      const ratio = squadPower / threat; // >= 1.0 значит отряд тянет волну
+      if (!wallFound && ratio < 1) {
+        wallWave = w;
+        wallFound = true;
+      }
+
+      const pct = Math.min(100, Math.max(4, Math.round(ratio * 70)));
+      let color = '#22c55e', cls = 'ok';
+      if (ratio < 1.0) { color = '#ef4444'; cls = 'bad'; }
+      else if (ratio < 1.15) { color = '#eab308'; cls = 'warn'; }
+
+      const row = document.createElement('div');
+      row.className = 'wave-row';
+      row.innerHTML = `
+        <span>В ${w}</span>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${color};"></div></div>
+        <span class="${cls}" style="text-align:right;">${Math.round(ratio * 100)}%</span>
+      `;
+      list.appendChild(row);
+    }
+
+    const wallEl = document.getElementById('outWall');
+    wallEl.textContent = wallWave;
+    wallEl.className = 'stat-val ' + (wallWave === '125+' || wallWave >= 112 ? 'ok' : (wallWave >= 106 ? 'warn' : 'bad'));
+  }
+
+  document.getElementById('buffStep').addEventListener('input', update);
+  document.getElementById('gearPct').addEventListener('input', update);
+  document.getElementById('formulaMode').addEventListener('change', update);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    shop.dmg = 0; shop.def = 0; shop.syn = 0;
+    update();
+  });
+
+  update();
+</script>
+</body>
+</html>
