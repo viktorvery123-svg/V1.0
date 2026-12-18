@@ -5,22 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tactical Squad Fog — Симулятор Бездны 101+</title>
 <style>
+  * { box-sizing: border-box; }
   body { background:#0f1115; color:#e6e8ec; font-family:system-ui, sans-serif; margin:0; padding:12px; font-size:14px; }
   h2 { margin:0 0 10px; font-size:17px; color:#60a5fa; }
-  .card { background:#181b22; border:1px solid #2b313e; border-radius:10px; padding:10px; margin-bottom:10px; }
-  .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-  select, input[type="range"] { background:#0f1115; color:#fff; border:1px solid #3a4252; border-radius:6px; padding:4px; }
-  button { width:100%; padding:10px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:600; font-size:14px; cursor:pointer; }
-  button:active { transform:scale(0.98); }
-  table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
-  th, td { border-bottom:1px solid #262c38; padding:5px 4px; text-align:right; }
+  .card { background:#181b22; border:1px solid #2b313e; border-radius:10px; padding:12px; margin-bottom:10px; }
+  .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+  select { background:#0f1115; color:#fff; border:1px solid #3a4252; border-radius:6px; padding:6px 8px; font-size:13px; max-width:58%; }
+  input[type="range"] { flex:1; max-width:160px; accent-color:#2563eb; }
+  button { width:100%; padding:12px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:600; font-size:15px; cursor:pointer; }
+  button:active { transform:scale(0.98); background:#1d4ed8; }
+  #summary { font-size:13px; line-height:1.4; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { border-bottom:1px solid #262c38; padding:6px 4px; text-align:right; }
   th:first-child, td:first-child { text-align:left; }
   .win { color:#4ade80; font-weight:600; }
   .break { color:#f87171; font-weight:600; }
 </style>
 </head>
 <body>
-  <h2>Симулятор скейлинга: 1–100 и Бездна 101+</h2>
+  <h2>Симулятор скейлинга: 95–150+ (Бездна)</h2>
 
   <div class="card">
     <div class="row">
@@ -32,17 +35,17 @@
       </select>
     </div>
     <div class="row">
-      <span>Состав отряда (героев): <b id="squadVal">5</b></span>
-      <input type="range" id="squad" min="1" max="5" value="5">
+      <span>Отряд (героев): <b id="squadVal">5</b></span>
+      <input type="range" id="squad" min="1" max="5" step="1" value="5">
     </div>
     <div class="row">
-      <span>Множитель гира (силы): <b id="gearVal">100%</b></span>
+      <span>Множитель гира: <b id="gearVal">100%</b></span>
       <input type="range" id="gear" min="90" max="160" step="5" value="100">
     </div>
     <button id="runBtn" type="button">Прогнать волны до слома</button>
   </div>
 
-  <div class="card" id="summary">Нажмите «Прогнать волны», чтобы найти точку слома.</div>
+  <div class="card" id="summary">Идёт расчёт...</div>
 
   <div class="card">
     <table>
@@ -54,37 +57,41 @@
   </div>
 
 <script>
-const squadEl = document.getElementById('squad');
-const gearEl = document.getElementById('gear');
-const runBtn = document.getElementById('runBtn');
-
-squadEl.oninput = () => document.getElementById('squadVal').textContent = squadEl.value;
-gearEl.oninput = () => document.getElementById('gearVal').textContent = gearEl.value + '%';
+function fmt(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
 
 function runSim() {
-  const mode = document.getElementById('formula').value;
-  const squad = parseInt(squadEl.value, 10);
-  const gearPct = parseInt(gearEl.value, 10) / 100;
+  var formulaEl = document.getElementById('formula');
+  var squadEl = document.getElementById('squad');
+  var gearEl = document.getElementById('gear');
 
-  // Множители группы v0.8 для 1..5 героев
-  const qCount = squad === 1 ? 1.0 : 1.0 + (squad - 1) * 0.125; // до x1.5 на 5 героях
-  const qStat  = squad === 1 ? 1.0 : 1.0 + (squad - 1) * 0.3325; // до x2.33 на 5 героях
-  const maxEnemies = squad === 1 ? 30 : 45;
+  var mode = formulaEl.value;
+  var squad = parseInt(squadEl.value, 10) || 5;
+  var gearInt = parseInt(gearEl.value, 10) || 100;
+  var gearPct = gearInt / 100;
 
-  // Базовая сила отряда (калибровка на 100-ю волну: ~x3.8 выживаемость/урон от 1-й волны)
-  const squadDps = (squad * 170) * 3.8 * gearPct; 
-  const squadSurvive = (squad * 420) * 3.8 * gearPct;
+  document.getElementById('squadVal').textContent = squad;
+  document.getElementById('gearVal').textContent = gearInt + '%';
 
-  let breakWave = null;
-  let rows = '';
+  var qCount = squad === 1 ? 1.0 : 1.0 + (squad - 1) * 0.125;
+  var qStat  = squad === 1 ? 1.0 : 1.0 + (squad - 1) * 0.3325;
+  var maxEnemies = squad === 1 ? 30 : 45;
 
-  for (let w = 80; w <= 150; w += 2) {
-    let count = Math.min(maxEnemies, Math.round((10 + (w / 100) * 20) * qCount));
-    let hp = 25500 * Math.pow(1.045, w - 100) * qStat;
-    let totalEnemyDps = 2100 * Math.pow(1.038, w - 100) * qStat;
+  // Откалибровано так, чтобы 5 героев при 100% гира проходили 100-ю волну
+  var squadDps = (squad * 680) * 3.9 * gearPct;
+  var squadSurvive = (squad * 1550) * 3.9 * gearPct;
+
+  var breakWave = null;
+  var rows = '';
+
+  for (var w = 95; w <= 150; w++) {
+    var count = Math.min(maxEnemies, Math.round((10 + (w / 100) * 20) * qCount));
+    var hp = 25500 * Math.pow(1.045, w - 100) * qStat;
+    var totalEnemyDps = 2100 * Math.pow(1.038, w - 100) * qStat;
 
     if (w > 100) {
-      const ab = w - 100;
+      var ab = w - 100;
       if (mode === 'flat') {
         hp *= Math.pow(1.01, ab);
         totalEnemyDps *= Math.pow(1.008, ab);
@@ -94,43 +101,37 @@ function runSim() {
       }
     }
 
-    const ttk = (hp * Math.min(count, 10)) / squadDps;
-    const pressure = totalEnemyDps / squadSurvive;
-    const isBreak = pressure > 1.05 || ttk > 32;
+    var ttk = (hp * Math.min(count, 10)) / squadDps;
+    var pressure = totalEnemyDps / squadSurvive;
+    var isBreak = pressure > 1.05 || ttk > 32;
 
     if (isBreak && breakWave === null) breakWave = w;
 
-    if (w % 4 === 0 || w === breakWave || w === 100) {
-      rows += `<tr>
-        <td>${w}</td>
-        <td>${count}</td>
-        <td>${Math.round(hp).toLocaleString('ru')}</td>
-        <td>${Math.round(totalEnemyDps).toLocaleString('ru')}</td>
-        <td class="${isBreak ? 'break' : 'win'}">${isBreak ? 'СЛОМ' : 'ОК'}</td>
-      </tr>`;
+    if (w === 95 || w === 100 || w % 5 === 0 || w === breakWave) {
+      rows += '<tr>' +
+        '<td>' + w + '</td>' +
+        '<td>' + count + '</td>' +
+        '<td>' + fmt(hp) + '</td>' +
+        '<td>' + fmt(totalEnemyDps) + '</td>' +
+        '<td class="' + (isBreak ? 'break' : 'win') + '">' + (isBreak ? 'СЛОМ' : 'ОК') + '</td>' +
+      '</tr>';
     }
   }
 
   document.getElementById('out').innerHTML = rows;
+  var modeName = mode === 'base' ? 'База' : (mode === 'flat' ? 'Единая' : 'Поверх базы');
   document.getElementById('summary').innerHTML = breakWave
-    ? `Точка слома: <span class="break">Волна ${breakWave}</span> (при гире ${Math.round(gearPct*100)}%, отряд ${squad} чел.).`
-    : `<span class="win">Отряд прошёл до 150-й волны без слома!</span>`;
+    ? 'Точка слома: <span class="break">Волна ' + breakWave + '</span> (гир ' + gearInt + '%, отряд ' + squad + ' чел., формула: ' + modeName + ').'
+    : '<span class="win">Отряд прошёл до 150-й волны без слома!</span> (гир ' + gearInt + '%, отряд ' + squad + ' чел., формула: ' + modeName + ').';
 }
 
-function triggerRun(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('formula').addEventListener('change', runSim);
+  document.getElementById('squad').addEventListener('input', runSim);
+  document.getElementById('gear').addEventListener('input', runSim);
+  document.getElementById('runBtn').addEventListener('click', runSim);
   runSim();
-  runBtn.focus();
-  try {
-    document.execCommand('unselect', false, null);
-  } catch(err) {}
-}
-
-runBtn.addEventListener('click', triggerRun, { passive: false });
-runSim();
+});
 </script>
 </body>
 </html>
