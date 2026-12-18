@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TSF — Симулятор магазина и экономики v2</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181c24;
+    --border: #2a3140;
+    --accent: #d97706;
+    --accent-soft: #f59e0b;
+    --aurum: #f59e0b;
+    --roga: #8b5cf6;
+    --ok: #22c55e;
+    --warn: #eab308;
+    --bad: #ef4444;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 12px;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px; line-height: 1.4;
+  }
+  h1 {
+    font-size: 16px; margin: 0 0 10px 0;
+    color: var(--accent-soft); letter-spacing: 0.5px;
+    text-transform: uppercase; text-align: center;
+  }
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 12px; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 8px 0; letter-spacing: 0.6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .row:last-child { margin-bottom: 0; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .val {
+    font-weight: 700; color: var(--accent-soft);
+    min-width: 68px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .shop-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .shop-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .item-info { flex: 1; }
+  .item-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .badge {
+    font-size: 10px; padding: 2px 5px; border-radius: 4px; font-weight: 700;
+  }
+  .badge-au { background: rgba(245,158,11,0.15); color: var(--aurum); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-ro { background: rgba(139,92,246,0.15); color: var(--roga); border: 1px solid rgba(139,92,246,0.3); }
+  button {
+    background: #252b38; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 12px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  button:active { background: var(--accent); color: #000; }
+  button:disabled { opacity: 0.4; pointer-events: none; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .stat-box {
+    background: #12151c; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; text-align: center;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); }
+  .stat-val { font-size: 17px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .waves { display: flex; flex-direction: column; gap: 4px; max-height: 230px; overflow-y: auto; }
+  .wave-row {
+    display: grid; grid-template-columns: 44px 1fr 56px; align-items: center;
+    gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+  .bar-bg {
+    height: 10px; background: #0c0e12; border-radius: 5px; overflow: hidden;
+    border: 1px solid #222733;
+  }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.15s; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); }
+  select {
+    background: #12151c; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px;
+  }
+  .log {
+    font-size: 11px; color: var(--muted); margin-top: 6px;
+    text-align: center; min-height: 16px;
+  }
+</style>
+</head>
+<body>
+
+<h1>TSF • Магазин & Экономика v2</h1>
+
+<!-- КОШЕЛЕК И ФАРМ -->
+<div class="panel">
+  <div class="panel-title">
+    <span>Ресурсы и доход за волну</span>
+    <span id="farmedCount" style="font-size:11px;">Волн: 0</span>
+  </div>
+  <div class="stats-grid" style="margin-bottom: 8px;">
+    <div class="stat-box" style="border-color: rgba(245,158,11,0.3);">
+      <div class="stat-label">Аурум (База)</div>
+      <div class="stat-val" id="balAurum" style="color: var(--aurum);">150</div>
+    </div>
+    <div class="stat-box" style="border-color: rgba(139,92,246,0.3);">
+      <div class="stat-label">Рога (Синергия)</div>
+      <div class="stat-val" id="balRoga" style="color: var(--roga);">5</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <span style="min-width:130px">Аурум с моба</span>
+    <input type="range" id="aurumRate" min="1" max="15" step="1" value="5">
+    <span class="val" id="aurumRateVal">5 / моб</span>
+  </div>
+  <div class="row">
+    <span style="min-width:130px">Шанс Рогов (%)</span>
+    <input type="range" id="rogaChance" min="5" max="100" step="5" value="20">
+    <span class="val" id="rogaChanceVal">20%</span>
+  </div>
+  <div class="row">
+    <span style="min-width:130px">Разброс дропа (±%)</span>
+    <input type="range" id="dropSpread" min="0" max="40" step="5" value="20">
+    <span class="val" id="dropSpreadVal">±20%</span>
+  </div>
+
+  <div class="btn-row">
+    <button id="btnWave" style="background: #1e2532;">+1 волна</button>
+    <button id="btnWave10" style="background: #232c3d;">+10 волн</button>
+  </div>
+  <div class="log" id="farmLog">Нажми «+1 волна», чтобы проверить дроп</div>
+</div>
+
+<!-- КОНФИГУРАЦИЯ -->
+<div class="panel">
+  <div class="panel-title">
+    <span>Конфиг баланса</span>
+    <select id="formulaMode">
+      <option value="base">Base (базовая)</option>
+      <option value="flat">Flat (ровная)</option>
+      <option value="over">Over Base (жёсткая)</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <span style="min-width:110px">Шаг баффа (%)</span>
+    <input type="range" id="buffStep" min="1" max="15" step="1" value="7">
+    <span class="val" id="buffStepVal">+7%</span>
+  </div>
+
+  <div class="row">
+    <span style="min-width:110px">Гир отряда (%)</span>
+    <input type="range" id="gearPct" min="100" max="300" step="10" value="160">
+    <span class="val" id="gearPctVal">160%</span>
+  </div>
+</div>
+
+<!-- МАГАЗИН БЕЗДНЫ -->
+<div class="panel">
+  <div class="panel-title">
+    <span>Магазин Бездны</span>
+    <button id="resetBtn" style="padding: 2px 8px; font-size: 11px;">Сброс</button>
+  </div>
+
+  <div class="shop-item">
+    <div class="item-info">
+      <div class="item-name">
+        <span>Урон отряда</span>
+        <span class="badge badge-au">Аурум</span>
+      </div>
+      <div class="item-sub" id="subDmg">+0% к базовому DPS</div>
+    </div>
+    <button id="buyDmg">Купить (100 Au)</button>
+  </div>
+
+  <div class="shop-item">
+    <div class="item-info">
+      <div class="item-name">
+        <span>Щит / Выживаемость</span>
+        <span class="badge badge-au">Аурум</span>
+      </div>
+      <div class="item-sub" id="subDef">+0% к базовому щиту</div>
+    </div>
+    <button id="buyDef">Купить (100 Au)</button>
+  </div>
+
+  <div class="shop-item">
+    <div class="item-info">
+      <div class="item-name">
+        <span>Синергия отряда</span>
+        <span class="badge badge-ro">Рога</span>
+      </div>
+      <div class="item-sub" id="subSyn">×1.00 множитель</div>
+    </div>
+    <button id="buySyn">Купить (15 Ro)</button>
+  </div>
+</div>
+
+<!-- ИТОГИ -->
+<div class="panel">
+  <div class="panel-title"><span>Характеристики отряда</span></div>
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-label">Финальный DPS</div>
+      <div class="stat-val" id="outDps">1600</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Финальный Щит</div>
+      <div class="stat-val" id="outDef">1600</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Потолок (стена)</div>
+      <div class="stat-val" id="outWall">102</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Всего уровней</div>
+      <div class="stat-val" id="outTotalLvl">0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ВОЛНЫ -->
+<div class="panel">
+  <div class="panel-title">
+    <span>Волны 98–125 (запас)</span>
+    <span style="font-size:10px;">зелёный — норма • красный — стена</span>
+  </div>
+  <div class="waves" id="wavesList"></div>
+</div>
+
+<script>
+  const CONFIG = {
+    baseDps: 1000,
+    baseShield: 1000,
+    buffStep: 7,
+    gearPct: 160,
+    wave100Threat: 1520,
+    waveGrowth: { base: 1.045, flat: 1.028, over: 1.065 }
+  };
+
+  const state = {
+    balanceAurum: 150,
+    balanceRoga: 5,
+    wavesFarmed: 0,
+    levels: { dmg: 0, def: 0, syn: 0 },
+    costs: {
+      aurumBase: 100, aurumMult: 1.20,
+      rogaBase: 15,   rogaMult: 1.35
+    }
+  };
+
+  function getAurumCost(level) {
+    return Math.round(state.costs.aurumBase * Math.pow(state.costs.aurumMult, level));
+  }
+
+  function getRogaCost(level) {
+    return Math.round(state.costs.rogaBase * Math.pow(state.costs.rogaMult, level));
+  }
+
+  function updateShopButtons() {
+    const costDmg = getAurumCost(state.levels.dmg);
+    const costDef = getAurumCost(state.levels.def);
+    const costSyn = getRogaCost(state.levels.syn);
+
+    const btnDmg = document.getElementById('buyDmg');
+    btnDmg.textContent = `Купить (${costDmg} Au)`;
+    btnDmg.disabled = state.balanceAurum < costDmg;
+
+    const btnDef = document.getElementById('buyDef');
+    btnDef.textContent = `Купить (${costDef} Au)`;
+    btnDef.disabled = state.balanceAurum < costDef;
+
+    const btnSyn = document.getElementById('buySyn');
+    btnSyn.textContent = `Купить (${costSyn} Ro)`;
+    btnSyn.disabled = state.balanceRoga < costSyn;
+  }
+
+  function buy(type) {
+    if (type === 'dmg') {
+      const cost = getAurumCost(state.levels.dmg);
+      if (state.balanceAurum >= cost) {
+        state.balanceAurum -= cost;
+        state.levels.dmg++;
+      }
+    } else if (type === 'def') {
+      const cost = getAurumCost(state.levels.def);
+      if (state.balanceAurum >= cost) {
+        state.balanceAurum -= cost;
+        state.levels.def++;
+      }
+    } else if (type === 'syn') {
+      const cost = getRogaCost(state.levels.syn);
+      if (state.balanceRoga >= cost) {
+        state.balanceRoga -= cost;
+        state.levels.syn++;
+      }
+    }
+    update();
+  }
+
+  function simulateWaves(count) {
+    const mobs = 10;
+    const aurumPerMob = parseInt(document.getElementById('aurumRate').value, 10);
+    const rogaChance = parseInt(document.getElementById('rogaChance').value, 10);
+    const spread = parseInt(document.getElementById('dropSpread').value, 10) / 100;
+
+    let totalAu = 0;
+    let totalRo = 0;
+
+    for (let i = 0; i < count; i++) {
+      const mult = 1 + (Math.random() * 2 - 1) * spread;
+      totalAu += Math.round(mobs * aurumPerMob * mult);
+      if (Math.random() < rogaChance / 100) totalRo++;
+    }
+
+    state.balanceAurum += totalAu;
+    state.balanceRoga += totalRo;
+    state.wavesFarmed += count;
+
+    document.getElementById('farmLog').textContent =
+      `+${count} волн: получено ${totalAu} Аурума и ${totalRo} Рогов`;
+    update();
+  }
+
+  function update() {
+    CONFIG.buffStep = parseInt(document.getElementById('buffStep').value, 10);
+    CONFIG.gearPct = parseInt(document.getElementById('gearPct').value, 10);
+    const mode = document.getElementById('formulaMode').value;
+    const aurumPerMob = parseInt(document.getElementById('aurumRate').value, 10);
+    const rogaChance = parseInt(document.getElementById('rogaChance').value, 10);
+    const spread = parseInt(document.getElementById('dropSpread').value, 10);
+
+    document.getElementById('buffStepVal').textContent = '+' + CONFIG.buffStep + '%';
+    document.getElementById('gearPctVal').textContent = CONFIG.gearPct + '%';
+    document.getElementById('aurumRateVal').textContent = aurumPerMob + ' / моб';
+    document.getElementById('rogaChanceVal').textContent = rogaChance + '%';
+    document.getElementById('dropSpreadVal').textContent = '±' + spread + '%';
+
+    document.getElementById('balAurum').textContent = state.balanceAurum;
+    document.getElementById('balRoga').textContent = state.balanceRoga;
+    document.getElementById('farmedCount').textContent = 'Волн: ' + state.wavesFarmed;
+
+    const gearMult = CONFIG.gearPct / 100;
+    const dmgBonus = state.levels.dmg * CONFIG.buffStep;
+    const defBonus = state.levels.def * CONFIG.buffStep;
+    const synMult = 1 + (state.levels.syn * CONFIG.buffStep) / 100;
+
+    const finalDps = CONFIG.baseDps * gearMult * (1 + dmgBonus / 100) * synMult;
+    const finalShield = CONFIG.baseShield * gearMult * (1 + defBonus / 100) * synMult;
+
+    document.getElementById('subDmg').textContent = `+${dmgBonus}% к базовому DPS (ур. ${state.levels.dmg})`;
+    document.getElementById('subDef').textContent = `+${defBonus}% к базовому щиту (ур. ${state.levels.def})`;
+    document.getElementById('subSyn').textContent = `×${synMult.toFixed(2)} множитель (ур. ${state.levels.syn})`;
+
+    document.getElementById('outDps').textContent = Math.round(finalDps);
+    document.getElementById('outDef').textContent = Math.round(finalShield);
+    document.getElementById('outTotalLvl').textContent = state.levels.dmg + state.levels.def + state.levels.syn;
+
+    updateShopButtons();
+
+    const squadPower = (finalDps + finalShield) / 2;
+    const growth = CONFIG.waveGrowth[mode];
+    const list = document.getElementById('wavesList');
+    list.innerHTML = '';
+
+    let wallWave = '125+';
+    let wallFound = false;
+
+    for (let w = 98; w <= 125; w++) {
+      const threat = CONFIG.wave100Threat * Math.pow(growth, w - 100);
+      const ratio = squadPower / threat;
+      if (!wallFound && ratio < 1) {
+        wallWave = w;
+        wallFound = true;
+      }
+
+      const pct = Math.min(100, Math.max(4, Math.round(ratio * 70)));
+      let color = '#22c55e', cls = 'ok';
+      if (ratio < 1.0) { color = '#ef4444'; cls = 'bad'; }
+      else if (ratio < 1.15) { color = '#eab308'; cls = 'warn'; }
+
+      const row = document.createElement('div');
+      row.className = 'wave-row';
+      row.innerHTML = `
+        <span>В ${w}</span>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${color};"></div></div>
+        <span class="${cls}" style="text-align:right;">${Math.round(ratio * 100)}%</span>
+      `;
+      list.appendChild(row);
+    }
+
+    const wallEl = document.getElementById('outWall');
+    wallEl.textContent = wallWave;
+    wallEl.className = 'stat-val ' + (wallWave === '125+' || wallWave >= 112 ? 'ok' : (wallWave >= 106 ? 'warn' : 'bad'));
+  }
+
+  document.getElementById('btnWave').addEventListener('click', () => simulateWaves(1));
+  document.getElementById('btnWave10').addEventListener('click', () => simulateWaves(10));
+
+  document.getElementById('buffStep').addEventListener('input', update);
+  document.getElementById('gearPct').addEventListener('input', update);
+  document.getElementById('formulaMode').addEventListener('change', update);
+  document.getElementById('aurumRate').addEventListener('input', update);
+  document.getElementById('rogaChance').addEventListener('input', update);
+  document.getElementById('dropSpread').addEventListener('input', update);
+
+  document.getElementById('buyDmg').addEventListener('click', () => buy('dmg'));
+  document.getElementById('buyDef').addEventListener('click', () => buy('def'));
+  document.getElementById('buySyn').addEventListener('click', () => buy('syn'));
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state.balanceAurum = 150;
+    state.balanceRoga = 5;
+    state.wavesFarmed = 0;
+    state.levels = { dmg: 0, def: 0, syn: 0 };
+    document.getElementById('farmLog').textContent = 'Сброшено к старту';
+    update();
+  });
+
+  update();
+</script>
+</body>
+</html>
