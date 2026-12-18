@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tactical Squad Fog — Полигон</title>
   <style>
-    :root { --bg:#0f1115; --panel:#171a21; --panel-2:#1f242d; --border:#2c3340; --text:#e6e9ef; --muted:#8b94a5; --accent:#4c8dff; --ok:#2ecc71; --warn:#f1c40f; --err:#ff5c5c; }
+    :root { --bg:#0f1115; --panel:#171a21; --panel-2:#1F242D; --border:#2c3340; --text:#e6e9ef; --muted:#8b94a5; --accent:#4c8dff; --ok:#2ecc71; --warn:#f1c40f; --err:#ff5c5c; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
     body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; font-size:14px; line-height:1.35; padding:8px 8px 32px; }
     h1, h2 { margin:0 0 8px; font-size:15px; font-weight:600; }
@@ -237,13 +237,13 @@
     const HERO_DEFS = [
       { id: 'paladin',  cb: 'hPaladin',  dpsEl: 'dpsPaladin',  name: 'Паладин',   color: '#4c8dff', hp: 520, atk: 24, cd: 1.00, range: 52,  vision: 160, heal: 8, speed: 55, radius: 11, flying: false, noLifesteal: false },
       { id: 'beatrice', cb: 'hBeatrice', dpsEl: 'dpsBeatrice', name: 'Беатрис',   color: '#f1c40f', hp: 310, atk: 46, cd: 0.65, range: 48,  vision: 170, heal: 0, speed: 55, radius: 11, flying: false, noLifesteal: false },
-      { id: 'archer',   cb: 'hArcher',   dpsEl: 'dpsArcher',   name: 'Лучница',   color: '#2ecc71', hp: 240, atk: 34, cd: 0.55, range: 175, vision: 210, heal: 0, speed: 55, radius: 11, flying: false, noLifesteal: true },
-      { id: 'necro',    cb: 'hNecro',    dpsEl: 'dpsNecro',    name: 'Некромант', color: '#a55eea', hp: 270, atk: 28, cd: 0.85, range: 145, vision: 190, heal: 5, speed: 55, radius: 11, flying: false, noLifesteal: false },
-      { id: 'julia',    cb: 'hJulia',    dpsEl: 'dpsJulia',    name: 'Юлия',      color: '#FDE68A', hp: 315, atk: 0,  cd: 1.00, range: 0,   vision: 195, heal: 0, speed: 62, radius: 11, flying: true,  noLifesteal: false }
+      { id: 'archer',   cb: 'hArcher',   dpsEl: 'dpsArcher',   name: 'Лучница',   color: '#2ecc71', hp: 240, atk: 34, cd: 0.62, range: 150, vision: 185, heal: 0, speed: 50, radius: 11, flying: false, noLifesteal: true },
+      { id: 'necro',    cb: 'hNecro',    dpsEl: 'dpsNecro',    name: 'Некромант', color: '#a55eea', hp: 290, atk: 28, cd: 0.85, range: 130, vision: 170, heal: 5, speed: 50, radius: 11, flying: false, noLifesteal: false },
+      { id: 'julia',    cb: 'hJulia',    dpsEl: 'dpsJulia',    name: 'Юлия',      color: '#FDE68A', hp: 315, atk: 0,  cd: 1.00, range: 0,   vision: 195, heal: 0, speed: 56, radius: 11, flying: true,  noLifesteal: false }
     ];
 
     const JULIA_CFG = {
-      auraRadius: 155,
+      auraRadius: 170,
       auraDr: 0.08,         // черновик: пассивная защита отряда
       auraDmgBonus: 0.10,   // черновик: пассивный бонус ATK отряда
       sacHpCost: 0.15,      // v0.7: -15% Max HP
