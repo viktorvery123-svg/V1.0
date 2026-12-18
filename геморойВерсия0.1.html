@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tactical Squad Fog — v0.5 Aurum & Horns Shop</title>
+  <title>Tactical Squad Fog — v0.5.2 Shop & Mobile HUD</title>
   <style>
     :root {
       --bg-0: #05080d;
@@ -17,10 +17,7 @@
       --beatrice: #f43f5e;
       --archer: #38bdf8;
       --necro: #a855f7;
-      --ogre: #cbd5e1;
       --hp: #22c55e;
-      --hp-mid: #eab308;
-      --hp-low: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -29,61 +26,61 @@
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     #app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 35%, #101827 0%, #06090f 75%); }
-    #top-hud { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 6px; background: linear-gradient(180deg, rgba(8, 12, 20, 0.94) 0%, rgba(8, 12, 20, 0.80) 100%); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
-    .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
-    .status-strip { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+    #top-hud { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px 5px; background: linear-gradient(180deg, rgba(8, 12, 20, 0.95) 0%, rgba(8, 12, 20, 0.84) 100%); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+    .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: nowrap; }
+    .status-strip { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
     .status-strip::-webkit-scrollbar { display: none; }
-    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: rgba(18, 26, 40, 0.92); border: 1px solid var(--line); font-size: 11px; font-weight: 600; white-space: nowrap; line-height: 1.1; }
-    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--paladin); box-shadow: 0 0 8px var(--paladin); }
-    .phase-badge { padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .phase-badge.combat { background: rgba(239, 68, 68, 0.20); color: #fca5a5; border-color: rgba(239, 68, 68, 0.42); }
-    .phase-badge.clearing { background: rgba(34, 197, 94, 0.18); color: #86efac; border-color: rgba(34, 197, 94, 0.38); }
-    .action-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-    .controls-bar { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 1px; }
+    .pill { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 999px; background: rgba(18, 26, 40, 0.92); border: 1px solid var(--line); font-size: 10px; font-weight: 700; white-space: nowrap; line-height: 1.1; }
+    .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--paladin); box-shadow: 0 0 6px var(--paladin); }
+    .phase-badge { padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 800; text-transform: uppercase; background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .phase-badge.combat { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .phase-badge.clearing { background: rgba(34, 197, 94, 0.20); color: #86efac; border-color: rgba(34, 197, 94, 0.40); }
+    .action-group { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .controls-bar { display: flex; align-items: center; gap: 3px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
     .controls-bar::-webkit-scrollbar { display: none; }
-    button.btn { appearance: none; border: 1px solid var(--line); background: rgba(19, 28, 43, 0.94); color: var(--text); border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700; line-height: 1.1; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    button.btn { appearance: none; border: 1px solid var(--line); background: rgba(19, 28, 43, 0.95); color: var(--text); border-radius: 7px; padding: 4px 6px; font-size: 10px; font-weight: 700; line-height: 1.1; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     button.btn:active { transform: scale(0.96); }
-    button.btn.primary { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
-    button.btn.accent { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.42); color: #bae6fd; }
-    button.btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.42); color: #fecaca; }
-    button.btn.active-mode { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.48); color: #bbf7d0; }
+    button.btn.primary { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.48); color: #fde68a; }
+    button.btn.accent { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.44); color: #bae6fd; }
+    button.btn.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.44); color: #fecaca; }
+    button.btn.active-mode { background: rgba(34, 197, 94, 0.20); border-color: rgba(34, 197, 94, 0.50); color: #bbf7d0; }
     #arena-wrap { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; touch-action: none; }
     #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    #radar-box { position: absolute; top: 8px; right: 8px; z-index: 12; width: 124px; background: rgba(8, 13, 22, 0.86); border: 1px solid var(--line); border-radius: 10px; padding: 5px 6px 6px; }
+    #radar-box { position: absolute; top: 6px; right: 6px; z-index: 12; width: 96px; background: rgba(8, 13, 22, 0.86); border: 1px solid var(--line); border-radius: 9px; padding: 4px 5px 5px; opacity: 0.9; }
     #radar-box.hidden { display: none; }
-    .radar-head { display: flex; justify-content: space-between; align-items: center; font-size: 9px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-    #radar-canvas { display: block; width: 112px; height: 78px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.22); background: #04070c; cursor: crosshair; }
-    #cycle-toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 16; display: none; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(245, 158, 11, 0.55); font-size: 11px; font-weight: 700; color: #fef3c7; cursor: pointer; white-space: nowrap; }
+    .radar-head { display: flex; justify-content: space-between; align-items: center; font-size: 8px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    #radar-canvas { display: block; width: 84px; height: 58px; border-radius: 5px; border: 1px solid rgba(148, 163, 184, 0.22); background: #04070c; cursor: crosshair; }
+    #cycle-toast { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 16; display: none; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(245, 158, 11, 0.55); font-size: 10px; font-weight: 700; color: #fef3c7; cursor: pointer; white-space: nowrap; }
     #cycle-toast.visible { display: inline-flex; }
-    #bottom-hud { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 5px; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(0deg, rgba(7, 11, 18, 0.96) 0%, rgba(7, 11, 18, 0.84) 100%); border-top: 1px solid var(--line); }
-    .summon-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(16, 24, 38, 0.9); border: 1px solid var(--line); font-size: 10px; font-weight: 700; }
-    .summon-bar-wrap { flex: 1; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; min-width: 48px; }
+    #bottom-hud { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(0deg, rgba(7, 11, 18, 0.97) 0%, rgba(7, 11, 18, 0.86) 100%); border-top: 1px solid var(--line); }
+    .summon-strip { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 3px 6px; border-radius: 7px; background: rgba(16, 24, 38, 0.92); border: 1px solid var(--line); font-size: 9px; font-weight: 700; }
+    .summon-bar-wrap { flex: 1; height: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; min-width: 36px; }
     .summon-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #a855f7, #38bdf8); }
-    .heroes-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-    .hero-card { position: relative; padding: 5px 6px; border-radius: 8px; background: rgba(16, 24, 38, 0.92); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; min-width: 0; cursor: pointer; }
-    .hero-card.controlled { border-color: #38bdf8; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55); }
-    .hero-card.dead { opacity: 0.48; filter: grayscale(0.75); }
-    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 3px; font-size: 10px; font-weight: 800; }
-    .hero-name-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
-    .hero-swatch { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .heroes-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .hero-card { position: relative; padding: 4px 5px; border-radius: 7px; background: rgba(16, 24, 38, 0.94); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
+    .hero-card.dead { opacity: 0.46; filter: grayscale(0.75); }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 2px; font-size: 9px; font-weight: 800; }
+    .hero-name-wrap { display: flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; }
+    .hero-swatch { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
     .hero-name, .hero-hp-text, .hero-cd, .hero-dmg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hp-track { width: 100%; height: 4px; border-radius: 999px; background: rgba(15, 23, 42, 0.95); overflow: hidden; }
     .hp-fill { height: 100%; width: 100%; background: var(--hp); }
-    .hero-sub { display: flex; align-items: center; justify-content: space-between; gap: 2px; font-size: 9px; color: var(--muted); font-weight: 600; }
-    #report-modal, #shop-modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(2, 5, 10, 0.84); backdrop-filter: blur(6px); }
+    .hero-sub { display: flex; align-items: center; justify-content: space-between; gap: 2px; font-size: 8px; color: var(--muted); font-weight: 600; }
+    #report-modal, #shop-modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 10px; background: rgba(2, 5, 10, 0.85); backdrop-filter: blur(6px); }
     #shop-modal { z-index: 55; }
     #report-modal.open, #shop-modal.open { display: flex; }
     .modal-card, .shop-card { width: min(820px, 100%); max-height: 88vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--bg-1); border: 1px solid var(--line-strong); overflow: hidden; }
     .shop-card { width: min(440px, 100%); border-color: rgba(250, 204, 21, 0.45); }
-    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
-    .modal-title { font-size: 13px; font-weight: 800; }
-    .modal-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+    .modal-title { font-size: 12px; font-weight: 800; }
+    .modal-body { padding: 10px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
     .cycle-buttons, .shop-balances { display: flex; flex-wrap: wrap; gap: 6px; }
-    .shop-list { display: flex; flex-direction: column; gap: 8px; }
-    .shop-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(18, 26, 40, 0.94); border: 1px solid var(--line); }
+    .shop-list { display: flex; flex-direction: column; gap: 7px; }
+    .shop-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 10px; background: rgba(18, 26, 40, 0.94); border: 1px solid var(--line); }
     .shop-item.rare { border-color: rgba(192, 132, 252, 0.55); background: linear-gradient(135deg, rgba(46, 16, 101, 0.35), rgba(18, 26, 40, 0.94)); }
-    .shop-item-title { font-size: 13px; font-weight: 800; }
-    .shop-item-desc { font-size: 11px; color: var(--muted); }
+    .shop-item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .shop-item-title { font-size: 12px; font-weight: 800; }
+    .shop-item-desc { font-size: 10px; color: var(--muted); }
     .shop-item-lvl { font-size: 10px; font-weight: 700; color: #fde047; }
     pre#report-text { margin: 0; padding: 10px; border-radius: 10px; background: #05080e; border: 1px solid var(--line); color: #cbd5e1; font-family: ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; user-select: text; }
   </style>
@@ -93,26 +90,24 @@
   <header id="top-hud">
     <div class="hud-row">
       <div class="status-strip">
-        <div class="pill"><span class="dot"></span><span id="hud-cycle">Цикл: 1/5</span></div>
-        <div class="pill"><span id="hud-wave">В: 1</span><span id="hud-phase" class="phase-badge">СТАРТ</span></div>
-        <div class="pill" id="hud-enemies">Враги: 0</div>
-        <div class="pill" id="hud-fog">Туман: 0%</div>
-        <div class="pill" id="hud-aurum" style="border-color:rgba(250,204,21,0.42);color:#fde047;">✦ Аурум: 0</div>
-        <div class="pill" id="hud-horns" style="border-color:rgba(192,132,252,0.42);color:#e9d5ff;">🤘 Рога: 0</div>
+        <div class="pill"><span class="dot"></span><span id="hud-cycle">Ц1/5</span></div>
+        <div class="pill"><span id="hud-wave">В1</span><span id="hud-phase" class="phase-badge">СТАРТ</span></div>
+        <div class="pill" id="hud-aurum" style="border-color:rgba(250,204,21,0.42);color:#fde047;">✦ 0</div>
+        <div class="pill" id="hud-horns" style="border-color:rgba(192,132,252,0.42);color:#e9d5ff;">🤘 0</div>
       </div>
       <div class="action-group">
         <button class="btn primary" id="btn-shop">Лавка</button>
-        <button class="btn accent" id="btn-copy">Копировать</button>
+        <button class="btn accent" id="btn-copy">Копи</button>
         <button class="btn" id="btn-report">Отчёт</button>
       </div>
     </div>
     <div class="controls-bar">
-      <button class="btn active-mode" id="btn-auto">● Авто: ВКЛ</button>
-      <button class="btn" id="btn-hero-switch">Герой: Паладин</button>
+      <button class="btn active-mode" id="btn-auto">Авто</button>
+      <button class="btn" id="btn-hero-switch">Пал</button>
       <button class="btn" id="btn-speed">1x</button>
-      <button class="btn" id="btn-cam">Камера: Отряд</button>
-      <button class="btn" id="btn-zoom-reset">Зум: 1.0x</button>
-      <button class="btn" id="btn-audio">Звук: ALL</button>
+      <button class="btn" id="btn-cam">Кам</button>
+      <button class="btn" id="btn-zoom-reset">1.0x</button>
+      <button class="btn" id="btn-audio">Звук</button>
       <button class="btn" id="btn-pause">Пауза</button>
       <button class="btn" id="btn-radar">Радар</button>
       <button class="btn danger" id="btn-reset">Сброс</button>
@@ -123,14 +118,14 @@
     <div id="cycle-toast"><span id="cycle-toast-text">Цикл #1 завершён — Копировать отчёт</span></div>
     <aside id="radar-box">
       <div class="radar-head"><span>РАДАР</span><span id="radar-coords">1000, 700</span></div>
-      <canvas id="radar-canvas" width="112" height="78"></canvas>
+      <canvas id="radar-canvas" width="84" height="58"></canvas>
     </aside>
   </main>
   <footer id="bottom-hud">
     <div class="summon-strip">
       <span id="summon-count">Призывы (0/6)</span>
       <div class="summon-bar-wrap"><div class="summon-bar-fill" id="summon-bar"></div></div>
-      <span id="summon-skels">Скелеты: 0</span>
+      <span id="summon-skels">Скел: 0</span>
       <span id="summon-ogre">Огр: нет</span>
       <span id="summon-soaked" style="color:#cbd5e1;">🛡 0</span>
     </div>
@@ -140,8 +135,8 @@
 <div id="report-modal" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-header">
-      <div class="modal-title" id="modal-title">TACTICAL SQUAD FOG — ТАКТИЧЕСКИЙ ОТЧЁТ</div>
-      <div style="display:flex; gap:6px;"><button class="btn accent" id="modal-copy-btn">Копировать текст</button><button class="btn" id="modal-close-btn">Закрыть</button></div>
+      <div class="modal-title" id="modal-title">TACTICAL SQUAD FOG — ОТЧЁТ</div>
+      <div style="display:flex; gap:6px;"><button class="btn accent" id="modal-copy-btn">Копи</button><button class="btn" id="modal-close-btn">Закрыть</button></div>
     </div>
     <div class="modal-body"><div class="cycle-buttons" id="cycle-buttons"></div><pre id="report-text"></pre></div>
   </div>
@@ -182,19 +177,33 @@
   }
 
   const SHOP_UPGRADES = [
-    { id: "atk", title: "Заточка оружия", desc: "+10% к урону всех героев", currency: "aurum", baseCost: 12, costStep: 10, maxLvl: 15, rare: false },
-    { id: "hp", title: "Усиление брони", desc: "+15% к макс. HP всех героев", currency: "aurum", baseCost: 10, costStep: 9, maxLvl: 15, rare: false },
-    { id: "haste", title: "Темп боя", desc: "-5% к перезарядке атак (КД)", currency: "aurum", baseCost: 18, costStep: 14, maxLvl: 8, rare: false },
-    { id: "horn_fury", title: "Печать Рога", desc: "Редкое: +18% урон и +18% HP всему отряду", currency: "horns", baseCost: 1, costStep: 1, maxLvl: 10, rare: true }
+    { id: "atk", title: "Заточка оружия", desc: "+8% к урону всех героев", currency: "aurum", baseCost: 16, growth: 1.24, maxLvl: 20, rare: false },
+    { id: "hp", title: "Усиление брони", desc: "+12% к макс. HP всех героев", currency: "aurum", baseCost: 14, growth: 1.22, maxLvl: 20, rare: false },
+    { id: "haste", title: "Темп боя", desc: "-4% к перезарядке атак (КД)", currency: "aurum", baseCost: 26, growth: 1.28, maxLvl: 10, rare: false },
+    { id: "horn_fury", title: "Печать Рога", desc: "Редкое: +14% урон и +14% HP отряду", currency: "horns", baseCost: 1, growth: 1, maxLvl: 12, rare: true }
   ];
-  const getUpgradeCost = (cfg, lvl) => cfg.baseCost + cfg.costStep * lvl;
+  const round5 = (n) => Math.max(1, Math.round(n / 5) * 5);
+  function getUpgradeCost(cfg, lvl) {
+    if (cfg.currency === "horns") return cfg.baseCost + Math.floor(lvl / 2);
+    return round5(cfg.baseCost * Math.pow(cfg.growth, lvl));
+  }
   function getSquadMultipliers() {
     const up = state.upgrades || { atk: 0, hp: 0, haste: 0, horn_fury: 0 };
     return {
-      atkMult: 1 + up.atk * 0.10 + up.horn_fury * 0.18,
-      hpMult: 1 + up.hp * 0.15 + up.horn_fury * 0.18,
-      cdMult: Math.max(0.45, 1 - up.haste * 0.05)
+      atkMult: 1 + up.atk * 0.08 + up.horn_fury * 0.14,
+      hpMult: 1 + up.hp * 0.12 + up.horn_fury * 0.14,
+      cdMult: Math.max(0.55, 1 - up.haste * 0.04)
     };
+  }
+  function getMaxAurumPurchase(cfg) {
+    const startLvl = state.upgrades[cfg.id] || 0;
+    let count = 0, totalCost = 0, pool = state.aurum;
+    while (startLvl + count < cfg.maxLvl) {
+      const cost = getUpgradeCost(cfg, startLvl + count);
+      if (pool < cost) break;
+      pool -= cost; totalCost += cost; count += 1;
+    }
+    return { count, totalCost };
   }
   function applyUpgradesToLivingHeroes(prevHpMult = null) {
     const m = getSquadMultipliers();
@@ -209,21 +218,28 @@
       h.atkCdBase = Number((spec.atkCd * m.cdMult).toFixed(3));
     });
   }
-  function buyUpgrade(upgradeId) {
+  function buyUpgrade(upgradeId, maxMode = false) {
     const cfg = SHOP_UPGRADES.find((u) => u.id === upgradeId);
-    if (!cfg) return;
-    const lvl = state.upgrades[cfg.id] || 0;
-    if (lvl >= cfg.maxLvl) return;
-    const cost = getUpgradeCost(cfg, lvl);
-    if (cfg.currency === "aurum") { if (state.aurum < cost) return; state.aurum -= cost; }
-    else { if (state.horns < cost) return; state.horns -= cost; }
+    if (!cfg || (cfg.currency !== "aurum" && maxMode)) return;
+    const startLvl = state.upgrades[cfg.id] || 0;
+    if (startLvl >= cfg.maxLvl) return;
+    let bought = 0;
+    if (maxMode && cfg.currency === "aurum") {
+      const plan = getMaxAurumPurchase(cfg);
+      if (plan.count <= 0) return;
+      bought = plan.count; state.aurum -= plan.totalCost;
+    } else {
+      const cost = getUpgradeCost(cfg, startLvl);
+      if (cfg.currency === "aurum") { if (state.aurum < cost) return; state.aurum -= cost; }
+      else { if (state.horns < cost) return; state.horns -= cost; }
+      bought = 1;
+    }
     const prevHpMult = getSquadMultipliers().hpMult;
-    state.upgrades[cfg.id] = lvl + 1;
+    state.upgrades[cfg.id] = startLvl + bought;
     applyUpgradesToLivingHeroes(prevHpMult);
-    const c = getSquadCenter();
-    addFloatingText(c.x, c.y - 34, `${cfg.title} ур. ${lvl + 1}!`, cfg.rare ? "#e9d5ff" : "#fde047", 13);
-    renderShop();
-    updateHud();
+    const c = getSquadCenter(), newLvl = state.upgrades[cfg.id];
+    addFloatingText(c.x, c.y - 34, bought > 1 ? `${cfg.title} +${bought} (ур. ${newLvl})` : `${cfg.title} ур. ${newLvl}!`, cfg.rare ? "#e9d5ff" : "#fde047", 13);
+    renderShop(); updateHud();
   }
   function renderShop() {
     const listEl = document.getElementById("shop-list");
@@ -234,11 +250,15 @@
     SHOP_UPGRADES.forEach((cfg) => {
       const lvl = state.upgrades[cfg.id] || 0, isMax = lvl >= cfg.maxLvl, cost = getUpgradeCost(cfg, lvl);
       const canBuy = !isMax && ((cfg.currency === "aurum" ? state.aurum : state.horns) >= cost);
+      const maxPlan = cfg.currency === "aurum" ? getMaxAurumPurchase(cfg) : { count: 0, totalCost: 0 };
+      const showMaxBtn = cfg.currency === "aurum" && maxPlan.count >= 2;
       const row = document.createElement("div");
       row.className = `shop-item ${cfg.rare ? "rare" : ""}`;
-      row.innerHTML = `<div class="shop-item-info"><div class="shop-item-title">${cfg.title}</div><div class="shop-item-desc">${cfg.desc}</div><div class="shop-item-lvl">Уровень: ${lvl} / ${cfg.maxLvl}</div></div><button class="btn ${canBuy ? (cfg.rare ? "accent" : "primary") : ""}" ${canBuy ? "" : "disabled"} style="opacity:${canBuy ? 1 : 0.45}">${isMax ? "МАКС" : `${cfg.currency === "aurum" ? "✦" : "🤘"} ${cost}`}</button>`;
-      const btn = row.querySelector("button");
-      if (btn && canBuy) btn.addEventListener("click", () => { audio.unlock(); buyUpgrade(cfg.id); });
+      row.innerHTML = `<div class="shop-item-info"><div class="shop-item-title">${cfg.title}</div><div class="shop-item-desc">${cfg.desc}</div><div class="shop-item-lvl">Уровень: ${lvl} / ${cfg.maxLvl}</div></div><div style="display:flex;gap:5px;flex-shrink:0;">${showMaxBtn ? `<button class="btn accent" data-shop-max="1">МАКС +${maxPlan.count}</button>` : ""}<button class="btn ${canBuy ? (cfg.rare ? "accent" : "primary") : ""}" data-shop-buy="1" ${canBuy ? "" : "disabled"} style="opacity:${canBuy ? 1 : 0.45}">${isMax ? "МАКС" : `${cfg.currency === "aurum" ? "✦" : "🤘"} ${cost}`}</button></div>`;
+      const buyBtn = row.querySelector("[data-shop-buy]");
+      if (buyBtn && canBuy) buyBtn.addEventListener("click", () => { audio.unlock(); buyUpgrade(cfg.id, false); });
+      const maxBtn = row.querySelector("[data-shop-max]");
+      if (maxBtn) maxBtn.addEventListener("click", () => { audio.unlock(); buyUpgrade(cfg.id, true); });
       listEl.appendChild(row);
     });
   }
@@ -261,7 +281,7 @@
     boss: { label: "Владыка Теней", hp: 680, atk: 36, speed: 92, range: 56, atkCd: 1.15, radius: 25, color: "#c084fc" }
   };
   class WarhammerAudioEngine {
-    constructor() { this.ctx = null; this.masterGain = null; this.sfxGain = null; this.ambGain = null; this.noiseBuffer = null; this.mode = "ALL"; this.unlocked = false; this.lastPlayTime = new Map(); this.ambTimer = 0; this.ambStep = 0; }
+    constructor() { this.ctx = null; this.masterGain = null; this.sfxGain = null; this.ambGain = null; this.mode = "ALL"; this.unlocked = false; this.lastPlayTime = new Map(); this.ambTimer = 0; this.ambStep = 0; }
     unlock() {
       if (this.mode === "OFF") return;
       if (!this.ctx) {
@@ -271,9 +291,6 @@
         this.masterGain = this.ctx.createGain(); this.masterGain.gain.value = 0.72; this.masterGain.connect(this.ctx.destination);
         this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.85; this.sfxGain.connect(this.masterGain);
         this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = this.mode === "ALL" ? 0.20 : 0.0; this.ambGain.connect(this.masterGain);
-        const len = Math.floor(this.ctx.sampleRate * 1.5); this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-        const d = this.noiseBuffer.getChannelData(0); let lp = 0;
-        for (let i = 0; i < len; i++) { lp = lp * 0.78 + (Math.random() * 2 - 1) * 0.22; d[i] = lp * 1.35; }
       }
       if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
       this.unlocked = true;
@@ -301,18 +318,18 @@
     cycleStats: createFreshCycleStats(1), history: [], lastToastCycle: 0, toastHideTimer: 0
   };
   function createFreshCycleStats(cycleNum) {
-    return { cycle: cycleNum, outcome: "В процессе", waveReached: 1, duration: 0, fogPct: 0, killsTotal: 0, aurumEarned: 0, hornsEarned: 0, killsBySource: { paladin: 0, beatrice: 0, archer: 0, necro: 0, summons: 0 }, damageBySource: { paladin: 0, beatrice: 0, archer: 0, necro: 0, summons: 0 }, ogreSoaked: 0, tribunalIntercepted: 0, tribunalBlocked: 0, beatriceExecutions: 0, curseBonusDamage: 0, beatriceSynergyHeal: 0, restHealTotal: 0 };
+    return { cycle: cycleNum, outcome: "В процессе", waveReached: 1, duration: 0, fogPct: 0, killsTotal: 0, aurumEarned: 0, hornsEarned: 0, killsBySource: { paladin: 0, beatrice: 0, archer: 0, necro: 0, summons: 0 }, damageBySource: { paladin: 0, beatrice: 0, archer: 0, necro: 0, summons: 0 }, ogreSoaked: 0, tribunalIntercepted: 0, beatriceExecutions: 0, curseBonusDamage: 0, beatriceSynergyHeal: 0 };
   }
   function createHeroes() {
     const m = getSquadMultipliers();
     return HERO_SPECS.map((spec) => {
       const maxHp = Math.round(spec.maxHp * m.hpMult);
-      return { id: spec.id, name: spec.name, short: spec.short, color: spec.color, hp: maxHp, maxHp, atk: Math.round(spec.atk * m.atkMult), speed: spec.speed, range: spec.range, atkCdBase: Number((spec.atkCd * m.cdMult).toFixed(3)), atkTimer: 0.25, vision: spec.vision, radius: spec.radius, x: CENTER_X + spec.startDx, y: CENTER_Y + spec.startDy, vx: 0, vy: 0, facingX: 1, facingY: 0, alive: true, damageDealt: 0, kills: 0, tribunalActive: 0, tribunalCd: 1.5, dashCd: 0.85, ultCd: 2.2, holdCd: 0, waveCombatTime: 0, shotCounter: 0, rainCd: 2.0, summonCd: 0.6, target: null, hitFlash: 0 };
+      return { id: spec.id, name: spec.name, short: spec.short, color: spec.color, hp: maxHp, maxHp, atk: Math.round(spec.atk * m.atkMult), speed: spec.speed, range: spec.range, atkCdBase: Number((spec.atkCd * m.cdMult).toFixed(3)), atkTimer: 0.25, vision: spec.vision, radius: spec.radius, x: CENTER_X + spec.startDx, y: CENTER_Y + spec.startDy, facingX: 1, facingY: 0, alive: true, damageDealt: 0, kills: 0, tribunalActive: 0, tribunalCd: 1.5, holdCd: 0, summonCd: 0.6, target: null, hitFlash: 0 };
     });
   }
   const createSummon = (kind, x, y) => kind === "ogre"
-    ? { id: "ogre_" + Math.random().toString(36).slice(2, 8), kind: "ogre", name: "Костяной Огр", color: "#cbd5e1", hp: 620, maxHp: 620, atk: 56, speed: 148, range: 54, atkCd: 0.95, atkTimer: 0.35, vision: 210, radius: 21, x, y, facingX: 1, facingY: 0, alive: true, sturdinessCd: 0, soaked: 0, hitFlash: 0 }
-    : { id: "skel_" + Math.random().toString(36).slice(2, 8), kind: "skeleton", name: "Скелет-воин", color: "#e2e8f0", hp: 175, maxHp: 175, atk: 28, speed: 175, range: 42, atkCd: 0.85, atkTimer: 0.35, vision: 170, radius: 12, x, y, facingX: 1, facingY: 0, alive: true, soaked: 0, hitFlash: 0 };
+    ? { id: "ogre_" + Math.random().toString(36).slice(2, 8), kind: "ogre", name: "Костяной Огр", color: "#cbd5e1", hp: 620, maxHp: 620, atk: 56, speed: 148, range: 54, atkCd: 0.95, atkTimer: 0.35, vision: 210, radius: 21, x, y, alive: true, sturdinessCd: 0, soaked: 0, hitFlash: 0 }
+    : { id: "skel_" + Math.random().toString(36).slice(2, 8), kind: "skeleton", name: "Скелет-воин", color: "#e2e8f0", hp: 175, maxHp: 175, atk: 28, speed: 175, range: 42, atkCd: 0.85, atkTimer: 0.35, vision: 170, radius: 12, x, y, alive: true, soaked: 0, hitFlash: 0 };
   const cleanupSummonsOnPhaseChange = () => { state.summons = []; };
   const resetFog = () => state.fog.fill(0);
   function revealFogCircle(wx, wy, r) {
@@ -338,7 +355,7 @@
     state.cycleStats = createFreshCycleStats(cycleNum); state.heroes = createHeroes(); state.summons = []; state.enemies = []; state.projectiles = []; state.effects = []; state.floatingTexts = [];
     resetFog(); updateFog(); const avg = getSquadCenter(); state.camX = avg.x; state.camY = avg.y; syncPauseButton(); updateZoomButton();
   }
-  function startWaveSpawning(waveNum) { state.wave = waveNum; state.cycleStats.waveReached = Math.max(state.cycleStats.waveReached, waveNum); state.phase = "SPAWNING"; state.phaseTimer = WAVE_SPAWN_DELAY; state.projectiles = []; state.heroes.forEach((h) => h.waveCombatTime = 0); cleanupSummonsOnPhaseChange(); audio.phaseCue("SPAWNING"); }
+  function startWaveSpawning(waveNum) { state.wave = waveNum; state.cycleStats.waveReached = Math.max(state.cycleStats.waveReached, waveNum); state.phase = "SPAWNING"; state.phaseTimer = WAVE_SPAWN_DELAY; state.projectiles = []; cleanupSummonsOnPhaseChange(); audio.phaseCue("SPAWNING"); }
   function spawnWaveEnemies(waveNum) {
     const count = 6 + waveNum * 2, hpMult = 1 + (waveNum - 1) * 0.15, atkMult = 1 + (waveNum - 1) * 0.115, center = getSquadCenter();
     state.enemies = [];
@@ -356,9 +373,9 @@
     if (killerHero) killerHero.kills += 1;
     if (killerSource === "beatrice") {
       const ogre = getLivingOgre();
-      if (ogre) { const h = Math.round(ogre.maxHp * 0.14), b = ogre.hp; ogre.hp = Math.min(ogre.maxHp, ogre.hp + h); state.cycleStats.beatriceSynergyHeal += Math.round(ogre.hp - b); }
+      if (ogre) { const b = ogre.hp; ogre.hp = Math.min(ogre.maxHp, ogre.hp + Math.round(ogre.maxHp * 0.14)); state.cycleStats.beatriceSynergyHeal += Math.round(ogre.hp - b); }
       const pal = state.heroes.find((h) => h.id === "paladin" && h.alive);
-      if (pal) { const h = Math.round(pal.maxHp * 0.20), b = pal.hp; pal.hp = Math.min(pal.maxHp, pal.hp + h); state.cycleStats.beatriceSynergyHeal += Math.round(pal.hp - b); }
+      if (pal) { const b = pal.hp; pal.hp = Math.min(pal.maxHp, pal.hp + Math.round(pal.maxHp * 0.20)); state.cycleStats.beatriceSynergyHeal += Math.round(pal.hp - b); }
     }
   }
   function damageEnemy(enemy, rawAmount, source, opts = {}) {
@@ -429,7 +446,7 @@
   function updateEnemies(dt) { if (state.phase !== "COMBAT") return; state.enemies.forEach((e) => { if (!e.alive) return; e.atkTimer = Math.max(0, e.atkTimer - dt); e.hitFlash = Math.max(0, e.hitFlash - dt); e.curseTimer = Math.max(0, e.curseTimer - dt); const allies = [...state.heroes.filter((h) => h.alive), ...state.summons.filter((s) => s.alive)]; if (!allies.length) return; const target = allies.sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; const dx = target.x - e.x, dy = target.y - e.y, d = Math.hypot(dx, dy) || 1; e.facingX = dx / d; e.facingY = dy / d; if (d > e.range + target.radius - 2) { e.x += e.facingX * e.speed * dt; e.y += e.facingY * e.speed * dt; resolveObstacleAndBounds(e); } else if (e.atkTimer <= 0) { e.atkTimer = e.atkCd; audio.enemyHit(e.type); dealDamageToAlly(target, e.atk, !!target.short); } }); state.enemies = state.enemies.filter((e) => e.alive); }
   function updateProjectiles(dt) { state.projectiles.forEach((p) => { p.life -= dt; if (p.life <= 0) return; const tgt = state.enemies.find((e) => e.id === p.targetId && e.alive) || findNearestEnemy(p.x, p.y, 420); if (tgt) { const dx = tgt.x - p.x, dy = tgt.y - p.y, d = Math.hypot(dx, dy) || 1; p.vx = (dx / d) * p.speed; p.vy = (dy / d) * p.speed; } p.x += p.vx * dt; p.y += p.vy * dt; for (const e of state.enemies) { if (e.alive && Math.hypot(e.x - p.x, e.y - p.y) <= e.radius + 9) { if (p.kind === "necro_orb") e.curseTimer = 3.5; damageEnemy(e, p.dmg, p.source); p.life = 0; break; } } }); state.projectiles = state.projectiles.filter((p) => p.life > 0); }
   function updateEffectsAndTexts(dt) { state.effects.forEach((f) => f.age += dt); state.effects = state.effects.filter((f) => f.age < f.ttl); state.floatingTexts.forEach((t) => { t.age += dt; t.y -= 24 * dt; }); state.floatingTexts = state.floatingTexts.filter((t) => t.age < t.ttl); if (state.toastHideTimer > 0 && (state.toastHideTimer -= dt) <= 0) document.getElementById("cycle-toast").classList.remove("visible"); }
-  function handleCycleWipe() { state.cycleStats.outcome = "Поражение отряда"; state.history.push({ ...state.cycleStats }); state.lastToastCycle = state.cycle; state.toastHideTimer = 8; document.getElementById("cycle-toast-text").textContent = `Цикл #${state.cycle} завершён — Копировать отчёт`; document.getElementById("cycle-toast").classList.add("visible"); if (state.cycle >= MAX_CYCLES) { state.finished = true; state.paused = true; syncPauseButton(); openReportModal(null); } else startCycle(state.cycle + 1, true); }
+  function handleCycleWipe() { state.cycleStats.outcome = "Поражение отряда"; state.history.push({ ...state.cycleStats }); state.lastToastCycle = state.cycle; state.toastHideTimer = 8; document.getElementById("cycle-toast-text").textContent = `Цикл #${state.cycle} завершён — Копировать отчёт`; document.getElementById("cycle-toast").classList.add("visible"); if (state.cycle >= MAX_CYCLES) { state.finished = true; state.paused = true; syncPauseButton(); openReportModal(); } else startCycle(state.cycle + 1, true); }
   function stepSimulation(dt) {
     if (state.paused || state.finished) return; state.cycleTime += dt; state.cycleStats.duration = Number(state.cycleTime.toFixed(1));
     if (!state.heroes.some((h) => h.alive)) return handleCycleWipe();
@@ -459,31 +476,29 @@
     state.floatingTexts.forEach((t) => { ctx.globalAlpha = 1 - t.age / t.ttl; ctx.font = `800 ${t.size}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });
     ctx.restore();
     const sx = radarCanvas.width / WORLD_W, sy = radarCanvas.height / WORLD_H; rctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height); rctx.fillStyle = "#04070c"; rctx.fillRect(0, 0, radarCanvas.width, radarCanvas.height);
-    state.heroes.forEach((h) => { if (!h.alive) return; rctx.fillStyle = h.color; rctx.beginPath(); rctx.arc(h.x * sx, h.y * sy, 2.7, 0, Math.PI * 2); rctx.fill(); });
+    state.heroes.forEach((h) => { if (!h.alive) return; rctx.fillStyle = h.color; rctx.beginPath(); rctx.arc(h.x * sx, h.y * sy, 2.5, 0, Math.PI * 2); rctx.fill(); });
     document.getElementById("radar-coords").textContent = `${Math.round(state.camX)}, ${Math.round(state.camY)}`;
   }
-  function buildHeroCardsOnce() { const g = document.getElementById("heroes-grid"); g.innerHTML = ""; HERO_SPECS.forEach((s, i) => { const d = document.createElement("div"); d.className = "hero-card"; d.id = `hero-card-${i}`; d.innerHTML = `<div class="hero-top"><div class="hero-name-wrap"><span class="hero-swatch" style="background:${s.color}"></span><span class="hero-name">${s.name}</span></div><span class="hero-hp-text" id="h-hp-${i}">${s.maxHp}/${s.maxHp}</span></div><div class="hp-track"><div class="hp-fill" id="h-hpbar-${i}"></div></div><div class="hero-sub"><span class="hero-cd" id="h-cd-${i}">Готов</span><span class="hero-dmg" id="h-dmg-${i}">⚔ 0</span></div>`; d.addEventListener("click", () => { audio.unlock(); state.autoControl = false; state.controlledHeroIndex = i; updateHud(); }); g.appendChild(d); }); }
-  const syncPauseButton = () => { document.getElementById("btn-pause").textContent = state.paused ? "Продолжить" : "Пауза"; };
-  const updateZoomButton = () => { document.getElementById("btn-zoom-reset").textContent = `Зум: ${state.camZoom.toFixed(1)}x`; };
+  function buildHeroCardsOnce() { const g = document.getElementById("heroes-grid"); g.innerHTML = ""; HERO_SPECS.forEach((s, i) => { const d = document.createElement("div"); d.className = "hero-card"; d.id = `hero-card-${i}`; d.innerHTML = `<div class="hero-top"><div class="hero-name-wrap"><span class="hero-swatch" style="background:${s.color}"></span><span class="hero-name">${s.short}</span></div><span class="hero-hp-text" id="h-hp-${i}">${s.maxHp}</span></div><div class="hp-track"><div class="hp-fill" id="h-hpbar-${i}"></div></div><div class="hero-sub"><span class="hero-cd" id="h-cd-${i}">Готов</span><span class="hero-dmg" id="h-dmg-${i}">⚔ 0</span></div>`; d.addEventListener("click", () => { audio.unlock(); state.autoControl = false; state.controlledHeroIndex = i; document.getElementById("btn-hero-switch").textContent = s.short; updateHud(); }); g.appendChild(d); }); }
+  const syncPauseButton = () => { document.getElementById("btn-pause").textContent = state.paused ? "▶" : "Пауза"; };
+  const updateZoomButton = () => { document.getElementById("btn-zoom-reset").textContent = `${state.camZoom.toFixed(1)}x`; };
   function updateHud() {
-    document.getElementById("hud-cycle").textContent = `Цикл: ${state.cycle}/${MAX_CYCLES}`;
-    document.getElementById("hud-wave").textContent = `В: ${state.wave}`;
+    document.getElementById("hud-cycle").textContent = `Ц${state.cycle}/${MAX_CYCLES}`;
+    document.getElementById("hud-wave").textContent = `В${state.wave}`;
     const b = document.getElementById("hud-phase"); b.classList.remove("combat", "clearing");
     b.textContent = state.finished ? "КОНЕЦ" : (state.phase === "SPAWNING" ? "СТАРТ" : (state.phase === "COMBAT" ? "БОЙ" : "ОТДЫХ"));
     if (state.phase === "COMBAT") b.classList.add("combat"); if (state.phase === "CLEARING") b.classList.add("clearing");
-    document.getElementById("hud-enemies").textContent = `Враги: ${state.enemies.length}`;
-    document.getElementById("hud-fog").textContent = `Туман: ${state.cycleStats.fogPct}%`;
-    document.getElementById("hud-aurum").textContent = `✦ Аурум: ${state.aurum}`;
-    document.getElementById("hud-horns").textContent = `🤘 Рога: ${state.horns}`;
+    document.getElementById("hud-aurum").textContent = `✦ ${state.aurum}`;
+    document.getElementById("hud-horns").textContent = `🤘 ${state.horns}`;
     const aliveS = state.summons.filter((s) => s.alive), ogre = aliveS.find((s) => s.kind === "ogre");
-    document.getElementById("summon-count").textContent = `Призывы (${aliveS.length}/6)`;
+    document.getElementById("summon-count").textContent = `Приз (${aliveS.length}/6)`;
     document.getElementById("summon-bar").style.width = `${(aliveS.length / 6) * 100}%`;
-    document.getElementById("summon-skels").textContent = `Скелеты: ${aliveS.filter((s) => s.kind === "skeleton").length}`;
-    document.getElementById("summon-ogre").textContent = ogre ? `Огр: ${Math.ceil(ogre.hp)}/${ogre.maxHp}` : "Огр: нет";
+    document.getElementById("summon-skels").textContent = `Скел: ${aliveS.filter((s) => s.kind === "skeleton").length}`;
+    document.getElementById("summon-ogre").textContent = ogre ? `Огр: ${Math.ceil(ogre.hp)}` : "Огр: нет";
     document.getElementById("summon-soaked").textContent = `🛡 ${Math.round(state.cycleStats.ogreSoaked)}`;
     state.heroes.forEach((h, i) => {
       document.getElementById(`hero-card-${i}`).classList.toggle("dead", !h.alive);
-      document.getElementById(`h-hp-${i}`).textContent = `${Math.ceil(h.hp)}/${h.maxHp}`;
+      document.getElementById(`h-hp-${i}`).textContent = `${Math.ceil(h.hp)}`;
       const pct = clamp(h.hp / h.maxHp, 0, 1); const bar = document.getElementById(`h-hpbar-${i}`); bar.style.width = `${pct * 100}%`; bar.style.backgroundColor = pct > 0.5 ? "#22c55e" : (pct > 0.25 ? "#eab308" : "#ef4444");
       document.getElementById(`h-cd-${i}`).textContent = !h.alive ? "Пал" : "Готов";
       document.getElementById(`h-dmg-${i}`).textContent = `⚔ ${Math.round(h.damageDealt)}`;
@@ -499,12 +514,12 @@
     document.getElementById("btn-shop").addEventListener("click", () => { audio.unlock(); openShopModal(); });
     document.getElementById("shop-close-btn").addEventListener("click", closeShopModal);
     document.getElementById("shop-modal").addEventListener("click", (e) => { if (e.target.id === "shop-modal") closeShopModal(); });
-    document.getElementById("btn-auto").addEventListener("click", () => { state.autoControl = !state.autoControl; document.getElementById("btn-auto").textContent = state.autoControl ? "● Авто: ВКЛ" : "○ Авто: РУЧН"; });
-    document.getElementById("btn-hero-switch").addEventListener("click", () => { state.autoControl = false; state.controlledHeroIndex = (state.controlledHeroIndex + 1) % state.heroes.length; document.getElementById("btn-hero-switch").textContent = `Герой: ${state.heroes[state.controlledHeroIndex].name}`; });
+    document.getElementById("btn-auto").addEventListener("click", () => { state.autoControl = !state.autoControl; document.getElementById("btn-auto").textContent = state.autoControl ? "Авто" : "Ручн"; });
+    document.getElementById("btn-hero-switch").addEventListener("click", () => { state.autoControl = false; state.controlledHeroIndex = (state.controlledHeroIndex + 1) % state.heroes.length; document.getElementById("btn-hero-switch").textContent = state.heroes[state.controlledHeroIndex].short; });
     document.getElementById("btn-speed").addEventListener("click", () => { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; state.simSpeed = SPEEDS[state.speedIndex]; document.getElementById("btn-speed").textContent = `${state.simSpeed}x`; });
-    document.getElementById("btn-cam").addEventListener("click", () => { state.camFollowSquad = !state.camFollowSquad; document.getElementById("btn-cam").textContent = state.camFollowSquad ? "Камера: Отряд" : "Камера: Свободн."; });
+    document.getElementById("btn-cam").addEventListener("click", () => { state.camFollowSquad = !state.camFollowSquad; document.getElementById("btn-cam").textContent = state.camFollowSquad ? "Кам" : "Своб"; });
     document.getElementById("btn-zoom-reset").addEventListener("click", () => { state.camZoom = 1.0; updateZoomButton(); });
-    document.getElementById("btn-audio").addEventListener("click", () => { document.getElementById("btn-audio").textContent = `Звук: ${audio.cycleMode()}`; });
+    document.getElementById("btn-audio").addEventListener("click", () => { document.getElementById("btn-audio").textContent = audio.cycleMode(); });
     document.getElementById("btn-pause").addEventListener("click", () => { if (!state.finished) { state.paused = !state.paused; syncPauseButton(); } });
     document.getElementById("btn-radar").addEventListener("click", () => document.getElementById("radar-box").classList.toggle("hidden"));
     document.getElementById("btn-reset").addEventListener("click", () => { startCycle(1, false); updateHud(); });
