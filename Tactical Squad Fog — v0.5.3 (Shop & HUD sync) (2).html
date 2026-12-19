@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tactical Squad Fog — v0.5.3 Shop & Mobile HUD</title>
+  <style>
+    :root {
+      --bg-0: #05080d;
+      --bg-1: #0b1019;
+      --bg-2: #121a28;
+      --line: rgba(148, 163, 184, 0.16);
+      --line-strong: rgba(226, 232, 240, 0.34);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --paladin: #f59e0b;
+      --beatrice: #f43f5e;
+      --archer: #38bdf8;
+      --necro: #a855f7;
+      --hp: #22c55e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; min-height: 100vh; min-height: 100dvh;
+      overflow: hidden; background: var(--bg-0); color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 35%, #101827 0%, #06090f 75%); }
+    #top-hud { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px 5px; background: linear-gradient(180deg, rgba(8, 12, 20, 0.95) 0%, rgba(8, 12, 20, 0.84) 100%); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+    .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: nowrap; }
+    .status-strip { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+    .status-strip::-webkit-scrollbar { display: none; }
+    .pill { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 999px; background: rgba(18, 26, 40, 0.92); border: 1px solid var(--line); font-size: 10px; font-weight: 700; white-space: nowrap; line-height: 1.1; }
+    .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--paladin); box-shadow: 0 0 6px var(--paladin); }
+    .phase-badge { padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 800; text-transform: uppercase; background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .phase-badge.combat { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .phase-badge.clearing { background: rgba(34, 197, 94, 0.20); color: #86efac; border-color: rgba(34, 197, 94, 0.40); }
+    .action-group { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .controls-bar { display: flex; align-items: center; gap: 3px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+    .controls-bar::-webkit-scrollbar { display: none; }
+    button.btn { appearance: none; border: 1px solid var(--line); background: rgba(19, 28, 43, 0.95); color: var(--text); border-radius: 7px; padding: 4px 6px; font-size: 10px; font-weight: 700; line-height: 1.1; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+    button.btn:active { transform: scale(0.96); }
+    button.btn.primary { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.48); color: #fde68a; }
+    button.btn.accent { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.44); color: #bae6fd; }
+    button.btn.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.44); color: #fecaca; }
+    button.btn.active-mode { background: rgba(34, 197, 94, 0.20); border-color: rgba(34, 197, 94, 0.50); color: #bbf7d0; }
+    #arena-wrap { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; touch-action: none; }
+    #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #radar-box { position: absolute; top: 6px; right: 6px; z-index: 12; width: 96px; background: rgba(8, 13, 22, 0.86); border: 1px solid var(--line); border-radius: 9px; padding: 4px 5px 5px; opacity: 0.9; }
+    #radar-box.hidden { display: none; }
+    .radar-head { display: flex; justify-content: space-between; align-items: center; font-size: 8px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    #radar-canvas { display: block; width: 84px; height: 58px; border-radius: 5px; border: 1px solid rgba(148, 163, 184, 0.22); background: #04070c; cursor: crosshair; }
+    #cycle-toast { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 16; display: none; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(245, 158, 11, 0.55); font-size: 10px; font-weight: 700; color: #fef3c7; cursor: pointer; white-space: nowrap; }
+    #cycle-toast.visible { display: inline-flex; }
+    #bottom-hud { position: relative; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(0deg, rgba(7, 11, 18, 0.97) 0%, rgba(7, 11, 18, 0.86) 100%); border-top: 1px solid var(--line); }
+    .summon-strip { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 3px 6px; border-radius: 7px; background: rgba(16, 24, 38, 0.92); border: 1px solid var(--line); font-size: 9px; font-weight: 700; }
+    .summon-bar-wrap { flex: 1; height: 4px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; min-width: 36px; }
+    .summon-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #a855f7, #38bdf8); }
+    .heroes-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .hero-card { position: relative; padding: 4px 5px; border-radius: 7px; background: rgba(16, 24, 38, 0.94); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
+    .hero-card.dead { opacity: 0.46; filter: grayscale(0.75); }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 2px; font-size: 9px; font-weight: 800; }
+    .hero-name-wrap { display: flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; }
+    .hero-swatch { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .hero-name, .hero-hp-text, .hero-cd, .hero-dmg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hp-track { width: 100%; height: 4px; border-radius: 999px; background: rgba(15, 23, 42, 0.95); overflow: hidden; }
+    .hp-fill { height: 100%; width: 100%; background: var(--hp); }
+    .hero-sub { display: flex; align-items: center; justify-content: space-between; gap: 2px; font-size: 8px; color: var(--muted); font-weight: 600; }
+    #report-modal, #shop-modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 10px; background: rgba(2, 5, 10, 0.85); backdrop-filter: blur(6px); }
+    #shop-modal { z-index: 55; }
+    #report-modal.open, #shop-modal.open { display: flex; }
+    .modal-card, .shop-card { width: min(820px, 100%); max-height: 88vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--bg-1); border: 1px solid var(--line-strong); overflow: hidden; }
+    .shop-card { width: min(440px, 100%); border-color: rgba(250, 204, 21, 0.45); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+    .modal-title { font-size: 12px; font-weight: 800; }
+    .modal-body { padding: 10px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .cycle-buttons, .shop-balances { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .shop-list { display: flex; flex-direction: column; gap: 7px; }
+    .shop-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 10px; background: rgba(18, 26, 40, 0.94); border: 1px solid var(--line); }
+    .shop-item.rare { border-color: rgba(192, 132, 252, 0.55); background: linear-gradient(135deg, rgba(46, 16, 101, 0.35), rgba(18, 26, 40, 0.94)); }
+    .shop-item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .shop-item-title { font-size: 12px; font-weight: 800; }
+    .shop-item-desc { font-size: 10px; color: var(--muted); }
+    .shop-item-lvl { font-size: 10px; font-weight: 700; color: #fde047; }
+    pre#report-text { margin: 0; padding: 10px; border-radius: 10px; background: #05080e; border: 1px solid var(--line); color: #cbd5e1; font-family: ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; user-select: text; }
+    .report-status { font-size: 10px; color: var(--muted); min-height: 14px; }
+    .save-box { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(15, 23, 42, 0.72); border: 1px solid var(--line); }
+    .save-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    #tsf-io-textarea { width: 100%; min-height: 64px; max-height: 110px; resize: vertical; border-radius: 8px; border: 1px solid var(--line); background: #05080e; color: #e2e8f0; padding: 6px 8px; font-family: ui-monospace, monospace; font-size: 10px; user-select: text; }
+    .save-status { font-size: 10px; color: var(--muted); min-height: 14px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header id="top-hud">
+    <div class="hud-row">
+      <div class="status-strip">
+        <div class="pill"><span class="dot"></span><span id="hud-cycle">Ц1/5</span></div>
+        <div class="pill"><span id="hud-wave">В1</span><span id="hud-phase" class="phase-badge">СТАРТ</span></div>
+        <div class="pill" id="hud-aurum" style="border-color:rgba(250,204,21,0.42);color:#fde047;">✦ 0</div>
+        <div class="pill" id="hud-horns" style="border-color:rgba(192,132,252,0.42);color:#e9d5ff;">🤘 0</div>
+      </div>
+      <div class="action-group">
+        <button class="btn primary" id="btn-shop">Лавка</button>
+        <button class="btn accent" id="btn-copy">Копи</button>
+        <button class="btn" id="btn-report">Отчёт</button>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <button class="btn active-mode" id="btn-auto">Авто</button>
+      <button class="btn" id="btn-hero-switch">Пал</button>
+      <button class="btn" id="btn-speed">1x</button>
+      <button class="btn" id="btn-cam">Кам</button>
+      <button class="btn" id="btn-zoom-reset">1.0x</button>
+      <button class="btn" id="btn-audio">Звук</button>
+      <button class="btn" id="btn-pause">Пауза</button>
+      <button class="btn" id="btn-radar">Радар</button>
+      <button class="btn danger" id="btn-reset">Сброс</button>
+    </div>
+  </header>
+  <main id="arena-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="cycle-toast"><span id="cycle-toast-text">Цикл #1 завершён — Копировать отчёт</span></div>
+    <aside id="radar-box">
+      <div class="radar-head"><span>РАДАР</span><span id="radar-coords">1000, 700</span></div>
+      <canvas id="radar-canvas" width="84" height="58"></canvas>
+    </aside>
+  </main>
+  <footer id="bottom-hud">
+    <div class="summon-strip">
+      <span id="summon-count">Призывы (0/6)</span>
+      <div class="summon-bar-wrap"><div class="summon-bar-fill" id="summon-bar"></div></div>
+      <span id="summon-skels">Скел: 0</span>
+      <span id="summon-ogre">Огр: нет</span>
+      <span id="summon-soaked" style="color:#cbd5e1;">🛡 0</span>
+    </div>
+    <div class="heroes-grid" id="heroes-grid"></div>
+  </footer>
+</div>
+<div id="report-modal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">TACTICAL SQUAD FOG — ОТЧЁТ</div>
+      <div style="display:flex; gap:6px;"><button class="btn accent" id="modal-copy-btn">Копи</button><button class="btn" id="modal-close-btn">Закрыть</button></div>
+    </div>
+    <div class="modal-body">
+      <div class="cycle-buttons" id="cycle-buttons"></div>
+      <pre id="report-text"></pre>
+      <div class="report-status" id="report-copy-status"></div>
+      <div class="save-box">
+        <div class="save-row">
+          <button class="btn accent" id="btn-tsf-export">Экспорт tsf_save</button>
+          <button class="btn primary" id="btn-tsf-import">Импорт tsf_save</button>
+          <span class="save-status" id="tsf-status">Лимит: 20 000 симв. · Сет 3/3: +8%</span>
+        </div>
+        <textarea id="tsf-io-textarea" placeholder="Вставьте base64-строку tsf_save для импорта или нажмите Экспорт..."></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="shop-modal" aria-hidden="true">
+  <div class="shop-card">
+    <div class="modal-header">
+      <div class="modal-title">ЛАВКА ОТРЯДА</div>
+      <button class="btn" id="shop-close-btn">Закрыть</button>
+    </div>
+    <div class="modal-body">
+      <div class="shop-balances">
+        <div class="pill" id="shop-aurum" style="border-color:rgba(250,204,21,0.42);color:#fde047;">✦ Аурум: 0</div>
+        <div class="pill" id="shop-horns" style="border-color:rgba(192,132,252,0.42);color:#e9d5ff;">🤘 Рога: 0</div>
+        <button class="btn" id="btn-auto-shop">Авто-лавка: ВЫКЛ</button>
+      </div>
+      <div class="shop-list" id="shop-list"></div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  "use strict";
+  const WORLD_W = 2000, WORLD_H = 1400, CENTER_X = WORLD_W / 2, CENTER_Y = WORLD_H / 2;
+  const FOG_TILE = 50, FOG_COLS = WORLD_W / FOG_TILE, FOG_ROWS = WORLD_H / FOG_TILE, FOG_TOTAL = FOG_COLS * FOG_ROWS;
+  const MAX_CYCLES = 5, WAVE_SPAWN_DELAY = 0.35, WAVE_CLEAR_DELAY = 1.10;
+  const SPEEDS = [1, 2, 3, 10], MIN_ZOOM = 0.35, MAX_ZOOM = 2.6;
+
+  const TSF_KEY = "tsf_save";
+  const TSF_BAK_KEY = "tsf_save_bak";
+  const TSF_CUR = 2;
+  const TSF_IMPORT_MAX_LEN = 20000;
+  const TSF_LOG_MAX = 200;
+  const TSF_DEF = Object.freeze({
+    v: TSF_CUR,
+    aurum: 0,
+    horns: 0,
+    upgrades: { atk: 0, hp: 0, haste: 0, horn_fury: 0 },
+    equipped: ["pal_w", "bea_a", "arc_r"],
+    g: [],
+    j: []
+  });
+  const TSF_MIG = {
+    1: (s) => ({
+      ...s,
+      v: 2,
+      upgrades: s.upgrades || { atk: 0, hp: 0, haste: 0, horn_fury: 0 },
+      equipped: Array.isArray(s.equipped) ? s.equipped : ["pal_w", "bea_a", "arc_r"],
+      g: Array.isArray(s.g) ? s.g : [],
+      j: Array.isArray(s.j) ? s.j : []
+    })
+  };
+  const ITEM_SETS = { pal_w: "dawn", bea_a: "dawn", arc_r: "dawn", nec_s: "abyss", x_seal: "abyss" };
+
+  function encodeSaveBase64Utf8(saveObj) {
+    const json = JSON.stringify(saveObj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function decodeSaveBase64Utf8(b64Str) {
+    if (typeof b64Str !== "string") throw new Error("not_string");
+    const trimmed = b64Str.trim();
+    if (!trimmed || trimmed.length > TSF_IMPORT_MAX_LEN) throw new Error("limit");
+    if (trimmed.length % 4 === 1 || !/^[A-Za-z0-9+/=]+$/.test(trimmed)) throw new Error("bad_b64");
+    const bin = atob(trimmed);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  }
+  function sanitizeTsfSave(raw) {
+    let cur = (raw && typeof raw === "object") ? raw : {};
+    let guard = 0;
+    while ((Number(cur.v) || 1) < TSF_CUR && TSF_MIG[Number(cur.v) || 1] && guard < 20) {
+      cur = TSF_MIG[Number(cur.v) || 1](cur);
+      guard++;
+    }
+    const upRaw = (cur.upgrades && typeof cur.upgrades === "object") ? cur.upgrades : {};
+    const upgrades = {
+      atk: Math.max(0, Math.min(20, Math.floor(Number(upRaw.atk) || 0))),
+      hp: Math.max(0, Math.min(20, Math.floor(Number(upRaw.hp) || 0))),
+      haste: Math.max(0, Math.min(10, Math.floor(Number(upRaw.haste) || 0))),
+      horn_fury: Math.max(0, Math.min(12, Math.floor(Number(upRaw.horn_fury) || 0)))
+    };
+    const equipped = Array.isArray(cur.equipped)
+      ? cur.equipped.slice(0, 20).map((id) => String(id || "").slice(0, 32)).filter(Boolean)
+      : [...TSF_DEF.equipped];
+    const g = Array.isArray(cur.g)
+      ? cur.g.slice(0, 128).map((row) => Array.isArray(row)
+          ? [String(row[0] || "").slice(0, 32), Math.max(0, Math.min(5, Number(row[1]) || 0)), Math.max(0, Math.min(10, Number(row[2]) || 0))]
+          : ["", 0, 0])
+      : [];
+    const j = Array.isArray(cur.j) ? cur.j.slice(-TSF_LOG_MAX) : [];
+    return {
+      ...TSF_DEF, ...cur, v: TSF_CUR,
+      aurum: Math.max(0, Math.min(999999999, Math.floor(Number(cur.aurum) || 0))),
+      horns: Math.max(0, Math.min(999999, Math.floor(Number(cur.horns) || 0))),
+      upgrades, equipped, g, j
+    };
+  }
+  function buildTsfSaveObject() {
+    return sanitizeTsfSave({
+      v: TSF_CUR, aurum: state.aurum, horns: state.horns,
+      upgrades: { ...state.upgrades }, equipped: [...state.equipped],
+      g: state.gear || [], j: state.history.slice(-TSF_LOG_MAX)
+    });
+  }
+  function writeTsfSaveToStorage(saveObj) {
+    const clean = sanitizeTsfSave(saveObj);
+    try { localStorage.setItem(TSF_KEY, JSON.stringify(clean)); } catch (_) {}
+    return clean;
+  }
+  async function exportTsfSave(textareaEl) {
+    const payload = encodeSaveBase64Utf8(buildTsfSaveObject());
+    if (textareaEl) { textareaEl.value = payload; textareaEl.focus(); textareaEl.select(); }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(payload);
+        return { ok: true, mode: "clipboard", length: payload.length };
+      }
+    } catch (_) {}
+    return { ok: true, mode: "textarea", length: payload.length };
+  }
+  function importTsfSave(rawText) {
+    if (typeof rawText !== "string" || rawText.length === 0 || rawText.length > TSF_IMPORT_MAX_LEN) return { ok: false, reason: "limit" };
+    try {
+      const decoded = decodeSaveBase64Utf8(rawText);
+      if (decoded.length > TSF_IMPORT_MAX_LEN) return { ok: false, reason: "limit" };
+      const parsed = JSON.parse(decoded);
+      try { const prev = localStorage.getItem(TSF_KEY); if (prev !== null) localStorage.setItem(TSF_BAK_KEY, prev); } catch (_) {}
+      const next = sanitizeTsfSave(parsed);
+      writeTsfSaveToStorage(next);
+      state.aurum = next.aurum; state.horns = next.horns; state.upgrades = { ...next.upgrades };
+      state.equipped = [...next.equipped]; state.gear = next.g;
+      state.history = Array.isArray(next.j) ? next.j.slice(-TSF_LOG_MAX) : [];
+      renderShop(); applyUpgradesToLivingHeroes(); updateHud();
+      return { ok: true, save: next };
+    } catch (_) { return { ok: false, reason: "invalid" }; }
+  }
+  function getSet3BonusMultiplier(equippedIds = state.equipped) {
+    const counts = Object.create(null);
+    for (const id of equippedIds || []) { const setId = ITEM_SETS[id]; if (setId) counts[setId] = (counts[setId] || 0) + 1; }
+    let mult = 1;
+    for (const key of Object.keys(counts)) if (counts[key] >= 3) mult *= 1.08;
+    return mult;
+  }
+
+  const LOOT_ECONOMY = { baseAurumPerMob: 2, aurumSpread: 0.05, hornDropChance: 0.05, typeMultipliers: { raider: 1.0, brute: 2.0, boss: 5.0 }, bossGuaranteedHorns: 1 };
+  function rollEnemyDrop(enemyType) {
+    const mult = LOOT_ECONOMY.typeMultipliers[enemyType] ?? 1.0;
+    const aurum = Math.max(1, Math.round(LOOT_ECONOMY.baseAurumPerMob * mult * (1 + (Math.random() * 2 - 1) * LOOT_ECONOMY.aurumSpread)));
+    let horns = Math.random() < LOOT_ECONOMY.hornDropChance ? 1 : 0;
+    if (enemyType === "boss") horns = Math.max(LOOT_ECONOMY.bossGuaranteedHorns, horns);
+    return { aurum, horns };
+  }
+
+  const SHOP_UPGRADES = [
+    { id: "atk", title: "Заточка оружия", desc: "+8% к урону всех героев", currency: "aurum", baseCost: 16, growth: 1.24, maxLvl: 20, rare: false },
+    { id: "hp", title: "Усиление брони", desc: "+12% к макс. HP всех героев", currency: "aurum", baseCost: 14, growth: 1.22, maxLvl: 20, rare: false },
+    { id: "haste", title: "Темп боя", desc: "-4% к перезарядке атак (КД)", currency: "aurum", baseCost: 26, growth: 1.28, maxLvl: 10, rare: false },
+    { id: "horn_fury", title: "Печать Рога", desc: "Редкое: +14% урон и +14% HP отряду", currency: "horns", baseCost: 1, growth: 1, maxLvl: 12, rare: true }
+  ];
+  const round5 = (n) => Math.max(1, Math.round(n / 5) * 5);
+  function getUpgradeCost(cfg, lvl) { return cfg.currency === "horns" ? cfg.baseCost + Math.floor(lvl / 2) : round5(cfg.baseCost * Math.pow(cfg.growth, lvl)); }
+  function getSquadMultipliers() {
+    const up = state.upgrades || { atk: 0, hp: 0, haste: 0, horn_fury: 0 };
+    const set3Mult = getSet3BonusMultiplier(state.equipped);
+    return { atkMult: (1 + up.atk * 0.08 + up.horn_fury * 0.14) * set3Mult, hpMult: 1 + up.hp * 0.12 + up.horn_fury * 0.14, cdMult: Math.max(0.55, 1 - up.haste * 0.04) };
+  }
+  function getMaxAurumPurchase(cfg) {
+    const startLvl = state.upgrades[cfg.id] || 0;
+    let count = 0, totalCost = 0, pool = state.aurum;
+    while (startLvl + count < cfg.maxLvl) { const cost = getUpgradeCost(cfg, startLvl + count); if (pool < cost) break; pool -= cost; totalCost += cost; count += 1; }
+    return { count, totalCost };
+  }
+  function applyUpgradesToLivingHeroes(prevHpMult = null) {
+    const m = getSquadMultipliers();
+    HERO_SPECS.forEach((spec, idx) => {
+      const h = state.heroes[idx]; if (!h) return;
+      const newMaxHp = Math.round(spec.maxHp * m.hpMult);
+      const deltaHp = (prevHpMult !== null && h.alive) ? Math.max(0, newMaxHp - h.maxHp) : 0;
+      h.maxHp = newMaxHp; h.hp = Math.min(h.maxHp, h.hp + deltaHp);
+      h.atk = Math.round(spec.atk * m.atkMult); h.atkCdBase = Number((spec.atkCd * m.cdMult).toFixed(3));
+    });
+  }
+  function buyUpgrade(upgradeId, maxMode = false) {
+    const cfg = SHOP_UPGRADES.find((u) => u.id === upgradeId);
+    if (!cfg || (cfg.currency !== "aurum" && maxMode)) return false;
+    const startLvl = state.upgrades[cfg.id] || 0; if (startLvl >= cfg.maxLvl) return false;
+    let bought = 0;
+    if (maxMode && cfg.currency === "aurum") { const plan = getMaxAurumPurchase(cfg); if (plan.count <= 0) return false; bought = plan.count; state.aurum -= plan.totalCost; }
+    else { const cost = getUpgradeCost(cfg, startLvl); if (cfg.currency === "aurum") { if (state.aurum < cost) return false; state.aurum -= cost; } else { if (state.horns < cost) return false; state.horns -= cost; } bought = 1; }
+    const prevHpMult = getSquadMultipliers().hpMult;
+    state.upgrades[cfg.id] = startLvl + bought;
+    applyUpgradesToLivingHeroes(prevHpMult);
+    writeTsfSaveToStorage(buildTsfSaveObject());
+    const c = getSquadCenter(), newLvl = state.upgrades[cfg.id];
+    addFloatingText(c.x, c.y - 34, bought > 1 ? `${cfg.title} +${bought} (ур. ${newLvl})` : `${cfg.title} ур. ${newLvl}!`, cfg.rare ? "#e9d5ff" : "#fde047", 13);
+    renderShop(); updateHud();
+    return true;
+  }
+  function runAutoShopClearingStep() {
+    if (!state.autoShop || state.autoShopRanInClearing) return;
+    state.autoShopRanInClearing = true;
+    for (const id of ["atk", "hp", "haste", "horn_fury"]) {
+      const cfg = SHOP_UPGRADES.find((u) => u.id === id);
+      if (cfg && cfg.currency === "aurum" && getMaxAurumPurchase(cfg).count >= 2 && buyUpgrade(id, true)) return;
+      if (buyUpgrade(id, false)) return;
+    }
+  }
+  function renderShop() {
+    const listEl = document.getElementById("shop-list"); if (!listEl) return;
+    document.getElementById("shop-aurum").textContent = `✦ Аурум: ${state.aurum}`;
+    document.getElementById("shop-horns").textContent = `🤘 Рога: ${state.horns}`;
+    const autoBtn = document.getElementById("btn-auto-shop");
+    if (autoBtn) { autoBtn.textContent = state.autoShop ? "Авто-лавка: ВКЛ" : "Авто-лавка: ВЫКЛ"; autoBtn.classList.toggle("active-mode", !!state.autoShop); }
+    listEl.innerHTML = "";
+    SHOP_UPGRADES.forEach((cfg) => {
+      const lvl = state.upgrades[cfg.id] || 0, isMax = lvl >= cfg.maxLvl, cost = getUpgradeCost(cfg, lvl);
+      const canBuy = !isMax && ((cfg.currency === "aurum" ? state.aurum : state.horns) >= cost);
+      const maxPlan = cfg.currency === "aurum" ? getMaxAurumPurchase(cfg) : { count: 0, totalCost: 0 };
+      const showMaxBtn = cfg.currency === "aurum" && maxPlan.count >= 2;
+      const row = document.createElement("div");
+      row.className = `shop-item ${cfg.rare ? "rare" : ""}`;
+      row.innerHTML = `<div class="shop-item-info"><div class="shop-item-title">${cfg.title}</div><div class="shop-item-desc">${cfg.desc}</div><div class="shop-item-lvl">Уровень: ${lvl} / ${cfg.maxLvl}</div></div><div style="display:flex;gap:5px;flex-shrink:0;">${showMaxBtn ? `<button class="btn accent" data-shop-max="1">МАКС +${maxPlan.count}</button>` : ""}<button class="btn ${canBuy ? (cfg.rare ? "accent" : "primary") : ""}" data-shop-buy="1" ${canBuy ? "" : "disabled"} style="opacity:${canBuy ? 1 : 0.45}">${isMax ? "МАКС" : `${cfg.currency === "aurum" ? "✦" : "🤘"} ${cost}`}</button></div>`;
+      const buyBtn = row.querySelector("[data-shop-buy]"); if (buyBtn && canBuy) buyBtn.addEventListener("click", () => { audio.unlock(); buyUpgrade(cfg.id, false); });
+      const maxBtn = row.querySelector("[data-shop-max]"); if (maxBtn) maxBtn.addEventListener("click", () => { audio.unlock(); buyUpgrade(cfg.id, true); });
+      listEl.appendChild(row);
+    });
+  }
+  const openShopModal = () => { renderShop(); updateHud(); const m = document.getElementById("shop-modal"); m.classList.add("open"); m.setAttribute("aria-hidden", "false"); };
+  const closeShopModal = () => { const m = document.getElementById("shop-modal"); m.classList.remove("open"); m.setAttribute("aria-hidden", "true"); updateHud(); };
+
+  const OBSTACLES = [{ id: "nw", x: 740, y: 510, r: 34 }, { id: "ne", x: 1270, y: 520, r: 36 }, { id: "sw", x: 720, y: 900, r: 36 }, { id: "se", x: 1260, y: 910, r: 34 }, { id: "n", x: 1000, y: 370, r: 30 }, { id: "s", x: 1000, y: 1030, r: 30 }];
+  const HERO_SPECS = [
+    { id: "paladin", name: "Паладин", short: "Пал", color: "#f59e0b", maxHp: 740, atk: 62, speed: 162, range: 92, atkCd: 0.82, vision: 240, radius: 18, startDx: 35, startDy: 0 },
+    { id: "beatrice", name: "Беатрис", short: "Беа", color: "#f43f5e", maxHp: 420, atk: 74, speed: 245, range: 54, atkCd: 0.52, vision: 260, radius: 14, startDx: -28, startDy: -42 },
+    { id: "archer", name: "Лучница", short: "Луч", color: "#38bdf8", maxHp: 390, atk: 58, speed: 198, range: 340, atkCd: 0.66, vision: 370, radius: 14, startDx: -65, startDy: 45 },
+    { id: "necro", name: "Некромант", short: "Нек", color: "#a855f7", maxHp: 430, atk: 50, speed: 182, range: 270, atkCd: 0.80, vision: 270, radius: 15, startDx: -75, startDy: -38 }
+  ];
+  const ENEMY_SPECS = {
+    raider: { label: "Культист", hp: 120, atk: 15, speed: 155, range: 36, atkCd: 0.90, radius: 14, color: "#fb7185" },
+    brute: { label: "Громила", hp: 260, atk: 23, speed: 105, range: 44, atkCd: 1.25, radius: 19, color: "#f97316" },
+    boss: { label: "Владыка Теней", hp: 680, atk: 36, speed: 92, range: 56, atkCd: 1.15, radius: 25, color: "#c084fc" }
+  };
+  class WarhammerAudioEngine {
+    constructor() { this.ctx = null; this.masterGain = null; this.sfxGain = null; this.ambGain = null; this.mode = "ALL"; this.unlocked = false; this.lastPlayTime = new Map(); this.ambTimer = 0; this.ambStep = 0; }
+    unlock() { if (this.mode === "OFF") return; if (!this.ctx) { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return; this.ctx = new AudioCtx(); this.masterGain = this.ctx.createGain(); this.masterGain.gain.value = 0.72; this.masterGain.connect(this.ctx.destination); this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.85; this.sfxGain.connect(this.masterGain); this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = this.mode === "ALL" ? 0.20 : 0.0; this.ambGain.connect(this.masterGain); } if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {}); this.unlocked = true; }
+    cycleMode() { this.mode = this.mode === "ALL" ? "SFX" : (this.mode === "SFX" ? "OFF" : "ALL"); if (this.mode !== "OFF") this.unlock(); if (this.ambGain && this.ctx) this.ambGain.gain.setTargetAtTime(this.mode === "ALL" ? 0.20 : 0.0, this.ctx.currentTime, 0.08); return this.mode; }
+    canTrigger(key, minGapSec = 0.08) { if (this.mode === "OFF" || !this.unlocked || !this.ctx || this.ctx.state !== "running" || state.paused || state.finished) return false; const now = performance.now() / 1000; if (now - (this.lastPlayTime.get(key) || -999) < minGapSec) return false; this.lastPlayTime.set(key, now); return true; }
+    playTone(f0, f1, dur, type, peak, when = 0) { const t0 = this.ctx.currentTime + when, o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(28, f1), t0 + dur); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(this.sfxGain); o.start(t0); o.stop(t0 + dur + 0.03); }
+    paladinStrike(s) { if (this.canTrigger("ph", 0.09)) this.playTone(s ? 128 : 146, 54, 0.14, "triangle", s ? 0.14 : 0.18); }
+    paladinTribunal(i) { if (this.canTrigger("pt" + i, 0.11)) this.playTone(i ? 165 : 110, i ? 92 : 106, 0.18, "sine", 0.12); }
+    beatriceSlash(m) { if (this.canTrigger("bs" + m, 0.08)) this.playTone(220, 95, 0.1, "triangle", 0.12); }
+    archerShot(k) { if (this.canTrigger("as" + k, 0.08)) this.playTone(260, 130, 0.08, "sine", 0.09); }
+    necroEvent(k) { if (this.canTrigger("ne" + k, 0.09)) this.playTone(130, 62, 0.16, "triangle", 0.12); }
+    enemyHit(k) { if (this.canTrigger("eh" + k, 0.09)) this.playTone(k === "boss" ? 76 : 120, 45, 0.14, "triangle", 0.11); }
+    phaseCue(p) { if (this.canTrigger("pc" + p, 0.25)) this.playTone(p === "CLEARING" ? 180 : 110, 146, 0.25, "sine", 0.08); }
+    updateAmbient(dt) { if (this.mode !== "ALL" || !this.unlocked || !this.ctx || this.ctx.state !== "running" || state.paused || state.finished || state.simSpeed >= 10) return; this.ambTimer -= dt / Math.max(1, state.simSpeed); if (this.ambTimer > 0) return; this.ambTimer = state.phase === "COMBAT" ? 1.45 : 2.35; const notes = [55, 61.74, 65.41, 73.42]; this.playTone(notes[this.ambStep++ % notes.length], 52, 1.2, "sine", 0.07); }
+  }
+  const audio = new WarhammerAudioEngine();
+
+  const state = {
+    cycle: 1, wave: 1, phase: "SPAWNING", phaseTimer: WAVE_SPAWN_DELAY, cycleTime: 0,
+    paused: false, finished: false, autoControl: true, autoShop: false, autoShopRanInClearing: false, controlledHeroIndex: 0, speedIndex: 0, simSpeed: 1,
+    camFollowSquad: true, camX: CENTER_X, camY: CENTER_Y, camZoom: 1.0, pointerTarget: null,
+    fog: new Uint8Array(FOG_TOTAL), heroes: [], summons: [], enemies: [], projectiles: [], effects: [], floatingTexts: [],
+    totalSkeletonsSummonedInRun: 0, aurum: 0, horns: 0, upgrades: { atk: 0, hp: 0, haste: 0, horn_fury: 0 },
+    equipped: [...TSF_DEF.equipped], gear: [],
+    cycleStats: createFreshCycleStats(1), history: [], lastToastCycle: 0, toastHideTimer: 0
+  };
+  function createFreshCycleStats(cycleNum) { return { cycle: cycleNum, outcome: "В процессе", waveReached: 1, duration: 0, fogPct: 0, killsTotal: 0, aurumEarned: 0, hornsEarned: 0, killsBySource: { paladin: 0, beatrice: 0, archer: 0, necro: 0, summons: 0 }, damageBySource: { paladin: 0, beatrice: 0, archer: 0, necro: 0, summons: 0 }, ogreSoaked: 0, tribunalIntercepted: 0, beatriceExecutions: 0, curseBonusDamage: 0, beatriceSynergyHeal: 0 }; }
+  function createHeroes() {
+    const m = getSquadMultipliers();
+    return HERO_SPECS.map((spec) => {
+      const maxHp = Math.round(spec.maxHp * m.hpMult);
+      return { id: spec.id, name: spec.name, short: spec.short, color: spec.color, hp: maxHp, maxHp, atk: Math.round(spec.atk * m.atkMult), speed: spec.speed, range: spec.range, atkCdBase: Number((spec.atkCd * m.cdMult).toFixed(3)), atkTimer: 0.25, vision: spec.vision, radius: spec.radius, x: CENTER_X + spec.startDx, y: CENTER_Y + spec.startDy, facingX: 1, facingY: 0, alive: true, damageDealt: 0, kills: 0, tribunalActive: 0, tribunalCd: 1.5, holdCd: 0, summonCd: 0.6, target: null, hitFlash: 0 };
+    });
+  }
+  const createSummon = (kind, x, y) => kind === "ogre" ? { id: "ogre_" + Math.random().toString(36).slice(2, 8), kind: "ogre", name: "Костяной Огр", color: "#cbd5e1", hp: 620, maxHp: 620, atk: 56, speed: 148, range: 54, atkCd: 0.95, atkTimer: 0.35, vision: 210, radius: 21, x, y, alive: true, sturdinessCd: 0, soaked: 0, hitFlash: 0 } : { id: "skel_" + Math.random().toString(36).slice(2, 8), kind: "skeleton", name: "Скелет-воин", color: "#e2e8f0", hp: 175, maxHp: 175, atk: 28, speed: 175, range: 42, atkCd: 0.85, atkTimer: 0.35, vision: 170, radius: 12, x, y, alive: true, soaked: 0, hitFlash: 0 };
+  const cleanupSummonsOnPhaseChange = () => { state.summons = []; };
+  const resetFog = () => state.fog.fill(0);
+  function revealFogCircle(wx, wy, r) {
+    const r2 = r * r, c0 = Math.max(0, Math.floor((wx - r) / FOG_TILE)), c1 = Math.min(FOG_COLS - 1, Math.floor((wx + r) / FOG_TILE)), r0 = Math.max(0, Math.floor((wy - r) / FOG_TILE)), r1 = Math.min(FOG_ROWS - 1, Math.floor((wy + r) / FOG_TILE));
+    for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) { const dx = cc * FOG_TILE + FOG_TILE * 0.5 - wx, dy = rr * FOG_TILE + FOG_TILE * 0.5 - wy; if (dx * dx + dy * dy <= r2) state.fog[rr * FOG_COLS + cc] = 2; }
+  }
+  function updateFog() { for (let i = 0; i < FOG_TOTAL; i++) if (state.fog[i] === 2) state.fog[i] = 1; for (const u of [...state.heroes, ...state.summons]) if (u.alive) revealFogCircle(u.x, u.y, u.vision); let ex = 0; for (let i = 0; i < FOG_TOTAL; i++) if (state.fog[i] > 0) ex++; state.cycleStats.fogPct = Math.round((ex / FOG_TOTAL) * 100); }
+  const isWorldPosVisible = (wx, wy) => { const c = Math.floor(wx / FOG_TILE), r = Math.floor(wy / FOG_TILE); return c >= 0 && c < FOG_COLS && r >= 0 && r < FOG_ROWS && state.fog[r * FOG_COLS + c] === 2; };
+  const addFloatingText = (x, y, text, color = "#f8fafc", size = 12) => state.floatingTexts.push({ x, y, text, color, size, age: 0, ttl: 0.95 });
+  const addEffect = (kind, x, y, angle = 0, radius = 40, color = "#ffffff", x2 = 0, y2 = 0) => state.effects.push({ kind, x, y, x2, y2, angle, radius, color, age: 0, ttl: kind === "slash_line" ? 0.16 : 0.28 });
+  function startCycle(cycleNum, keepHistory = true) {
+    if (!keepHistory) { state.history = []; state.aurum = 0; state.horns = 0; state.upgrades = { atk: 0, hp: 0, haste: 0, horn_fury: 0 }; state.equipped = [...TSF_DEF.equipped]; state.gear = []; }
+    state.cycle = cycleNum; state.wave = 1; state.phase = "SPAWNING"; state.phaseTimer = WAVE_SPAWN_DELAY; state.cycleTime = 0;
+    state.autoShopRanInClearing = false;
+    state.finished = false; state.paused = false; state.pointerTarget = null; state.camZoom = 1.0; state.totalSkeletonsSummonedInRun = 0;
+    state.cycleStats = createFreshCycleStats(cycleNum); state.heroes = createHeroes(); state.summons = []; state.enemies = []; state.projectiles = []; state.effects = []; state.floatingTexts = [];
+    resetFog(); updateFog(); const avg = getSquadCenter(); state.camX = avg.x; state.camY = avg.y; syncPauseButton(); updateZoomButton();
+  }
+  function startWaveSpawning(waveNum) { state.wave = waveNum; state.cycleStats.waveReached = Math.max(state.cycleStats.waveReached, waveNum); state.phase = "SPAWNING"; state.phaseTimer = WAVE_SPAWN_DELAY; state.autoShopRanInClearing = false; state.projectiles = []; cleanupSummonsOnPhaseChange(); audio.phaseCue("SPAWNING"); }
+  function spawnWaveEnemies(waveNum) {
+    const count = 6 + waveNum * 2;
+    const baseSteps = Math.max(0, waveNum - 1);
+    const earlySteps = Math.min(baseSteps, 11);
+    const lateSteps = Math.max(0, baseSteps - 11);
+    const hpMult = 1 + earlySteps * 0.15 + lateSteps * 0.085;
+    const atkMult = 1 + earlySteps * 0.115 + lateSteps * 0.065;
+    const center = getSquadCenter();
+    state.enemies = [];
+    for (let i = 0; i < count; i++) {
+      const typeKey = (waveNum % 5 === 0 && i === 0) ? "boss" : (i % 4 === 0 ? "brute" : "raider");
+      const spec = ENEMY_SPECS[typeKey], dist = 430 + (i % 4) * 75, angle = (2 * Math.PI * i) / count + waveNum * 0.37;
+      state.enemies.push({ id: "en_" + waveNum + "_" + i + "_" + Math.random().toString(36).slice(2, 6), type: typeKey, label: spec.label, color: spec.color, hp: Math.round(spec.hp * hpMult), maxHp: Math.round(spec.hp * hpMult), atk: Math.round(spec.atk * atkMult), speed: spec.speed, range: spec.range, atkCd: spec.atkCd, atkTimer: 0.35 + (i % 3) * 0.08, radius: spec.radius, x: clamp(center.x + Math.cos(angle) * dist, 48, WORLD_W - 48), y: clamp(center.y + Math.sin(angle) * dist, 48, WORLD_H - 48), facingX: -Math.cos(angle), facingY: -Math.sin(angle), alive: true, curseTimer: 0, markedExecute: false, hitFlash: 0 });
+    }
+  }
+  function registerEnemyKill(enemy, killerSource, killerHero = null) {
+    if (!enemy || !enemy.alive) return; enemy.alive = false; state.cycleStats.killsTotal += 1;
+    const drop = rollEnemyDrop(enemy.type); state.aurum += drop.aurum; state.horns += drop.horns; state.cycleStats.aurumEarned += drop.aurum; state.cycleStats.hornsEarned += drop.horns;
+    addFloatingText(enemy.x, enemy.y - 16, drop.horns > 0 ? `+${drop.aurum} Аурум +${drop.horns} Рог!` : `+${drop.aurum} Аурум`, drop.horns > 0 ? "#fde047" : "#facc15", drop.horns > 0 ? 12 : 10);
+    state.cycleStats.killsBySource[killerSource] = (state.cycleStats.killsBySource[killerSource] || 0) + 1; if (killerHero) killerHero.kills += 1;
+    if (killerSource === "beatrice") {
+      const ogre = getLivingOgre(); if (ogre) { const b = ogre.hp; ogre.hp = Math.min(ogre.maxHp, ogre.hp + Math.round(ogre.maxHp * 0.14)); state.cycleStats.beatriceSynergyHeal += Math.round(ogre.hp - b); }
+      const pal = state.heroes.find((h) => h.id === "paladin" && h.alive); if (pal) { const b = pal.hp; pal.hp = Math.min(pal.maxHp, pal.hp + Math.round(pal.maxHp * 0.20)); state.cycleStats.beatriceSynergyHeal += Math.round(pal.hp - b); }
+    }
+  }
+  function damageEnemy(enemy, rawAmount, source, opts = {}) {
+    if (!enemy || !enemy.alive) return 0; const beatrice = state.heroes.find((h) => h.id === "beatrice"); let amount = rawAmount;
+    if (enemy.curseTimer > 0) { const bonus = rawAmount * 0.18; state.cycleStats.curseBonusDamage += bonus; amount += bonus; }
+    if (source === "beatrice" && enemy.markedExecute && enemy.hp - amount <= Math.max(1, enemy.maxHp * 0.05)) { const execDmg = enemy.hp; enemy.hp = 0; enemy.hitFlash = 0.14; state.cycleStats.beatriceExecutions += 1; if (beatrice) beatrice.damageDealt += execDmg; state.cycleStats.damageBySource.beatrice += execDmg; addFloatingText(enemy.x, enemy.y - 18, `КАЗНЬ 5%! ${Math.round(execDmg)}`, "#fda4af", 12); audio.beatriceSlash("exec"); registerEnemyKill(enemy, "beatrice", beatrice); return execDmg; }
+    const actual = Math.min(enemy.hp, Math.max(0, amount)); enemy.hp -= amount; enemy.hitFlash = 0.10;
+    const hero = state.heroes.find((x) => x.id === source); if (hero) hero.damageDealt += actual;
+    state.cycleStats.damageBySource[source] = (state.cycleStats.damageBySource[source] || 0) + actual;
+    if (opts.tag) addFloatingText(enemy.x, enemy.y - 14, `${Math.round(actual)} ${opts.tag}`, opts.color || "#f8fafc", 11);
+    if (enemy.hp <= 0) { enemy.hp = 0; registerEnemyKill(enemy, source, hero || null); } return actual;
+  }
+  const getLivingOgre = () => state.summons.find((s) => s.kind === "ogre" && s.alive) || null;
+  const countNearbyEnemies = (x, y, r) => state.enemies.filter((e) => e.alive && Math.hypot(e.x - x, e.y - y) <= r).length;
+  function applyDirectDamageToHero(hero, amount, fromTrib = false) { if (!hero || !hero.alive || amount <= 0) return; let dmg = amount; if (hero.id === "paladin") { const near = countNearbyEnemies(hero.x, hero.y, 135); dmg *= (1 - Math.min(0.30, near * 0.06)) * (hero.tribunalActive > 0 ? 0.75 : 1); } hero.hp -= dmg; hero.hitFlash = 0.12; if (hero.hp <= 0) { if (hero.id === "beatrice" && hero.holdCd <= 0) { hero.hp = 1; hero.holdCd = 7.0; addFloatingText(hero.x, hero.y - 22, "1 HP СТОЙКОСТЬ!", "#fda4af", 12); return; } hero.hp = 0; hero.alive = false; } else if (fromTrib && dmg > 0.5) addFloatingText(hero.x, hero.y - 16, `-${Math.round(dmg)} Трибунал`, "#fbbf24", 10); }
+  function applyDirectDamageToSummon(s, amount, isOgre = false) { if (!s || !s.alive || amount <= 0) return; s.hp -= amount; s.hitFlash = 0.11; if (s.hp <= 0) { if (s.kind === "ogre" && s.sturdinessCd <= 0) { s.hp = 1; s.sturdinessCd = 5.5; return; } s.hp = 0; s.alive = false; } else if (isOgre && amount > 0.5) addFloatingText(s.x, s.y - 16, `-${Math.round(amount)} Огр`, "#cbd5e1", 10); }
+  function dealDamageToAlly(target, raw, isHero) { if (!target || !target.alive || raw <= 0) return; let rem = raw; const ogre = getLivingOgre(); if (ogre && target !== ogre && Math.hypot(target.x - ogre.x, target.y - ogre.y) <= 275) { const soaked = rem * 0.45; rem -= soaked; ogre.soaked += soaked; state.cycleStats.ogreSoaked += soaked; applyDirectDamageToSummon(ogre, soaked, true); if (!target.alive) return; } const pal = state.heroes.find((h) => h.id === "paladin" && h.alive && h.tribunalActive > 0); if (pal && target !== pal && Math.hypot(target.x - pal.x, target.y - pal.y) <= 360) { const inter = rem * 0.40; rem -= inter; state.cycleStats.tribunalIntercepted += inter; applyDirectDamageToHero(pal, inter * 0.75, true); } if (rem > 0) (isHero ? applyDirectDamageToHero : applyDirectDamageToSummon)(target, rem, false); }
+  function getSquadCenter() { const alive = state.heroes.filter((h) => h.alive); if (!alive.length) return { x: CENTER_X, y: CENTER_Y }; return { x: alive.reduce((s, h) => s + h.x, 0) / alive.length, y: alive.reduce((s, h) => s + h.y, 0) / alive.length }; }
+  function resolveObstacleAndBounds(u) { u.x = clamp(u.x, u.radius + 16, WORLD_W - u.radius - 16); u.y = clamp(u.y, u.radius + 16, WORLD_H - u.radius - 16); for (const o of OBSTACLES) { const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy) || 0.0001, min = o.r + u.radius; if (d < min) { u.x += (dx / d) * (min - d); u.y += (dy / d) * (min - d); } } }
+  function applySoftAllyPhysics(dt) { const a = [...state.heroes.filter((h) => h.alive), ...state.summons.filter((s) => s.alive)]; a.forEach(resolveObstacleAndBounds); for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const dx = a[j].x - a[i].x, dy = a[j].y - a[i].y, d = Math.hypot(dx, dy) || 0.0001; if (d < 42 && d > 10) { const p = ((42 - d) / 42) * 105 * dt * 0.5; a[i].x -= (dx / d) * p; a[i].y -= (dy / d) * p; a[j].x += (dx / d) * p; a[j].y += (dy / d) * p; } } }
+  const findNearestEnemy = (x, y, max = Infinity) => state.enemies.filter((e) => e.alive && Math.hypot(e.x - x, e.y - y) < max).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] || null;
+  function getBestTarget(unit) { return state.enemies.filter((e) => e.alive && Math.hypot(e.x - unit.x, e.y - unit.y) <= 560).sort((a, b) => (Math.hypot(a.x - unit.x, a.y - unit.y) - (a.curseTimer > 0 ? 110 : 0)) - (Math.hypot(b.x - unit.x, b.y - unit.y) - (b.curseTimer > 0 ? 110 : 0)))[0] || null; }
+  function moveUnitToward(u, tx, ty, sp, dt) { const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d < 1.5) return; u.facingX = dx / d; u.facingY = dy / d; const s = Math.min(d, sp * dt); u.x += u.facingX * s; u.y += u.facingY * s; resolveObstacleAndBounds(u); }
+  function performHeroAttack(h, t) { const dx = t.x - h.x, dy = t.y - h.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len; h.facingX = ux; h.facingY = uy; if (h.id === "paladin") { addEffect("slash_line", h.x + ux * 16, h.y + uy * 16, Math.atan2(uy, ux), 118, "#fbbf24", h.x + ux * 118, h.y + uy * 118); audio.paladinStrike(false); damageEnemy(t, h.atk, "paladin", { tag: "Пика", color: "#fde047" }); } else if (h.id === "beatrice") { const back = (-ux * t.facingX + -uy * t.facingY) < -0.15; if (back) t.markedExecute = true; audio.beatriceSlash("hit"); damageEnemy(t, h.atk * (back ? 1.65 : 1), "beatrice", back ? { tag: "1.65x", color: "#fda4af" } : {}); } else if (h.id === "archer") { audio.archerShot("normal"); state.projectiles.push({ kind: "homing_arrow", source: "archer", targetId: t.id, x: h.x + ux * 14, y: h.y + uy * 14, vx: ux * 560, vy: uy * 560, speed: 560, dmg: h.atk, life: 0.95, color: "#bae6fd" }); } else { audio.necroEvent("curse"); state.projectiles.push({ kind: "necro_orb", source: "necro", targetId: t.id, x: h.x + ux * 14, y: h.y + uy * 14, vx: ux * 460, vy: uy * 460, speed: 460, dmg: h.atk, life: 1.1, color: "#c084fc" }); } }
+  function updateHeroes(dt) { const center = getSquadCenter(); state.heroes.forEach((h, idx) => { if (!h.alive) return; h.atkTimer = Math.max(0, h.atkTimer - dt); h.hitFlash = Math.max(0, h.hitFlash - dt); h.tribunalActive = Math.max(0, h.tribunalActive - dt); h.tribunalCd = Math.max(0, h.tribunalCd - dt); h.holdCd = Math.max(0, h.holdCd - dt); h.summonCd = Math.max(0, h.summonCd - dt); const t = getBestTarget(h); h.target = t; if (state.phase !== "COMBAT") { moveUnitToward(h, center.x + HERO_SPECS[idx].startDx, center.y + HERO_SPECS[idx].startDy, h.speed, dt); return; } if (h.id === "paladin" && h.tribunalCd <= 0 && h.tribunalActive <= 0 && countNearbyEnemies(h.x, h.y, 170) > 0) { h.tribunalActive = 4.5; h.tribunalCd = 8.5; addEffect("ring", h.x, h.y, 0, 360, "#f59e0b"); audio.paladinTribunal(false); } if (h.id === "necro" && h.summonCd <= 0 && state.summons.filter((s) => s.alive).length < 6) { h.summonCd = 3.1; const hasOgre = !!getLivingOgre(); state.summons.push(createSummon(!hasOgre && state.totalSkeletonsSummonedInRun >= 2 ? "ogre" : "skeleton", h.x + 30, h.y)); if (hasOgre || state.totalSkeletonsSummonedInRun < 2) state.totalSkeletonsSummonedInRun++; } if (!state.autoControl && idx === state.controlledHeroIndex && state.pointerTarget) { moveUnitToward(h, state.pointerTarget.x, state.pointerTarget.y, h.speed, dt); if (Math.hypot(state.pointerTarget.x - h.x, state.pointerTarget.y - h.y) <= 10) state.pointerTarget = null; } else if (t) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d > h.range * 0.85) moveUnitToward(h, t.x, t.y, h.speed, dt); if (d <= h.range + t.radius + 12 && h.atkTimer <= 0) { h.atkTimer = h.atkCdBase; performHeroAttack(h, t); } } }); }
+  function updateSummons(dt) { if (state.phase !== "COMBAT") return; state.summons.forEach((s) => { if (!s.alive) return; s.atkTimer = Math.max(0, s.atkTimer - dt); s.hitFlash = Math.max(0, s.hitFlash - dt); s.sturdinessCd = Math.max(0, s.sturdinessCd - dt); const t = getBestTarget(s); if (!t) return; const d = Math.hypot(t.x - s.x, t.y - s.y); if (d > s.range * 0.85) moveUnitToward(s, t.x, t.y, s.speed, dt); if (d <= s.range + t.radius && s.atkTimer <= 0) { s.atkTimer = s.atkCd; damageEnemy(t, s.atk, "summons"); } }); state.summons = state.summons.filter((s) => s.alive); }
+  function updateEnemies(dt) { if (state.phase !== "COMBAT") return; state.enemies.forEach((e) => { if (!e.alive) return; e.atkTimer = Math.max(0, e.atkTimer - dt); e.hitFlash = Math.max(0, e.hitFlash - dt); e.curseTimer = Math.max(0, e.curseTimer - dt); const allies = [...state.heroes.filter((h) => h.alive), ...state.summons.filter((s) => s.alive)]; if (!allies.length) return; const target = allies.sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; const dx = target.x - e.x, dy = target.y - e.y, d = Math.hypot(dx, dy) || 1; e.facingX = dx / d; e.facingY = dy / d; if (d > e.range + target.radius - 2) { e.x += e.facingX * e.speed * dt; e.y += e.facingY * e.speed * dt; resolveObstacleAndBounds(e); } else if (e.atkTimer <= 0) { e.atkTimer = e.atkCd; audio.enemyHit(e.type); dealDamageToAlly(target, e.atk, !!target.short); } }); state.enemies = state.enemies.filter((e) => e.alive); }
+  function updateProjectiles(dt) { state.projectiles.forEach((p) => { p.life -= dt; if (p.life <= 0) return; const tgt = state.enemies.find((e) => e.id === p.targetId && e.alive) || findNearestEnemy(p.x, p.y, 420); if (tgt) { const dx = tgt.x - p.x, dy = tgt.y - p.y, d = Math.hypot(dx, dy) || 1; p.vx = (dx / d) * p.speed; p.vy = (dy / d) * p.speed; } p.x += p.vx * dt; p.y += p.vy * dt; for (const e of state.enemies) { if (e.alive && Math.hypot(e.x - p.x, e.y - p.y) <= e.radius + 9) { if (p.kind === "necro_orb") e.curseTimer = 3.5; damageEnemy(e, p.dmg, p.source); p.life = 0; break; } } }); state.projectiles = state.projectiles.filter((p) => p.life > 0); }
+  function updateEffectsAndTexts(dt) { state.effects.forEach((f) => f.age += dt); state.effects = state.effects.filter((f) => f.age < f.ttl); state.floatingTexts.forEach((t) => { t.age += dt; t.y -= 24 * dt; }); state.floatingTexts = state.floatingTexts.filter((t) => t.age < t.ttl); if (state.toastHideTimer > 0 && (state.toastHideTimer -= dt) <= 0) document.getElementById("cycle-toast").classList.remove("visible"); }
+  function handleCycleWipe() {
+    state.cycleStats.outcome = "Поражение отряда"; state.history.push({ ...state.cycleStats });
+    writeTsfSaveToStorage(buildTsfSaveObject());
+    state.lastToastCycle = state.cycle; state.toastHideTimer = 8; document.getElementById("cycle-toast-text").textContent = `Цикл #${state.cycle} завершён — Копировать отчёт`; document.getElementById("cycle-toast").classList.add("visible");
+    if (state.cycle >= MAX_CYCLES) { state.finished = true; state.paused = true; syncPauseButton(); openReportModal(); } else startCycle(state.cycle + 1, true);
+  }
+  function stepSimulation(dt) {
+    if (state.paused || state.finished) return; state.cycleTime += dt; state.cycleStats.duration = Number(state.cycleTime.toFixed(1));
+    if (!state.heroes.some((h) => h.alive)) return handleCycleWipe();
+    if (state.phase === "SPAWNING") { state.phaseTimer -= dt; updateHeroes(dt); applySoftAllyPhysics(dt); updateFog(); if (state.phaseTimer <= 0) { state.phase = "COMBAT"; spawnWaveEnemies(state.wave); } }
+    else if (state.phase === "COMBAT") { updateHeroes(dt); updateSummons(dt); updateEnemies(dt); updateProjectiles(dt); applySoftAllyPhysics(dt); updateFog(); if (state.enemies.length === 0) { state.phase = "CLEARING"; state.phaseTimer = WAVE_CLEAR_DELAY; state.autoShopRanInClearing = false; cleanupSummonsOnPhaseChange(); runAutoShopClearingStep(); audio.phaseCue("CLEARING"); } }
+    else { state.phaseTimer -= dt; updateHeroes(dt); applySoftAllyPhysics(dt); updateFog(); if (state.phaseTimer <= 0) { state.heroes.forEach((h) => { if (h.alive) h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.20)); }); startWaveSpawning(state.wave + 1); } }
+    updateEffectsAndTexts(dt);
+  }
+  const canvas = document.getElementById("game-canvas"), ctx = canvas.getContext("2d"), radarCanvas = document.getElementById("radar-canvas"), rctx = radarCanvas.getContext("2d");
+  let lastW = 0, lastH = 0;
+  function resizeCanvases() { const r = document.getElementById("arena-wrap").getBoundingClientRect(); lastW = Math.max(1, Math.floor(r.width || window.innerWidth)); lastH = Math.max(1, Math.floor(r.height || 480)); const dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = lastW * dpr; canvas.height = lastH * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  const getViewportMetrics = () => { const baseScale = Math.max(lastW / 1050, lastH / 760, 0.42); return { w: lastW, h: lastH, baseScale, scale: baseScale * state.camZoom }; };
+  const screenToWorld = (sx, sy) => { const { w, h, scale } = getViewportMetrics(); return { x: clamp((sx - w * 0.5) / scale + state.camX, 0, WORLD_W), y: clamp((sy - h * 0.5) / scale + state.camY, 0, WORLD_H) }; };
+  function updateCamera(dt) { if (!state.camFollowSquad) return; const t = (!state.autoControl && state.heroes[state.controlledHeroIndex]?.alive) ? state.heroes[state.controlledHeroIndex] : getSquadCenter(); const l = 1 - Math.exp(-8 * dt); state.camX += (t.x - state.camX) * l; state.camY += (t.y - state.camY) * l; }
+  function renderArena() {
+    const { w, h, scale } = getViewportMetrics(); ctx.clearRect(0, 0, w, h); ctx.save(); ctx.fillStyle = "#05080d"; ctx.fillRect(0, 0, w, h);
+    ctx.translate(w * 0.5, h * 0.5); ctx.scale(scale, scale); ctx.translate(-state.camX, -state.camY);
+    ctx.fillStyle = "#0b111c"; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    OBSTACLES.forEach((o) => { ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fillStyle = "#1e293b"; ctx.fill(); ctx.strokeStyle = "#475569"; ctx.stroke(); });
+    state.projectiles.forEach((p) => { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill(); });
+    state.enemies.forEach((e) => { if (!e.alive || !isWorldPosVisible(e.x, e.y)) return; ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2); ctx.fillStyle = e.hitFlash > 0 ? "#fff" : e.color; ctx.fill(); });
+    state.summons.forEach((s) => { if (!s.alive) return; ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2); ctx.fillStyle = s.color; ctx.fill(); });
+    state.heroes.forEach((h) => { ctx.globalAlpha = h.alive ? 1 : 0.35; ctx.beginPath(); ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2); ctx.fillStyle = h.hitFlash > 0 ? "#fff" : h.color; ctx.fill(); });
+    ctx.globalAlpha = 1;
+    state.effects.forEach((f) => { const p = f.age / f.ttl; ctx.strokeStyle = f.color; ctx.beginPath(); if (f.kind === "ring") ctx.arc(f.x, f.y, f.radius * (0.45 + 0.55 * p), 0, Math.PI * 2); else { ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); } ctx.stroke(); });
+    for (let r = 0; r < FOG_ROWS; r++) for (let c = 0; c < FOG_COLS; c++) { const f = state.fog[r * FOG_COLS + c]; if (f === 2) continue; ctx.fillStyle = f === 0 ? "rgba(4,7,12,0.92)" : "rgba(4,7,12,0.48)"; ctx.fillRect(c * FOG_TILE, r * FOG_TILE, FOG_TILE + 0.5, FOG_TILE + 0.5); }
+    state.floatingTexts.forEach((t) => { ctx.globalAlpha = 1 - t.age / t.ttl; ctx.font = `800 ${t.size}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });
+    ctx.restore();
+    const sx = radarCanvas.width / WORLD_W, sy = radarCanvas.height / WORLD_H; rctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height); rctx.fillStyle = "#04070c"; rctx.fillRect(0, 0, radarCanvas.width, radarCanvas.height);
+    state.heroes.forEach((h) => { if (!h.alive) return; rctx.fillStyle = h.color; rctx.beginPath(); rctx.arc(h.x * sx, h.y * sy, 2.5, 0, Math.PI * 2); rctx.fill(); });
+    document.getElementById("radar-coords").textContent = `${Math.round(state.camX)}, ${Math.round(state.camY)}`;
+  }
+  function buildHeroCardsOnce() { const g = document.getElementById("heroes-grid"); g.innerHTML = ""; HERO_SPECS.forEach((s, i) => { const d = document.createElement("div"); d.className = "hero-card"; d.id = `hero-card-${i}`; d.innerHTML = `<div class="hero-top"><div class="hero-name-wrap"><span class="hero-swatch" style="background:${s.color}"></span><span class="hero-name">${s.short}</span></div><span class="hero-hp-text" id="h-hp-${i}">${s.maxHp}</span></div><div class="hp-track"><div class="hp-fill" id="h-hpbar-${i}"></div></div><div class="hero-sub"><span class="hero-cd" id="h-cd-${i}">Готов</span><span class="hero-dmg" id="h-dmg-${i}">⚔ 0</span></div>`; d.addEventListener("click", () => { audio.unlock(); state.autoControl = false; state.controlledHeroIndex = i; document.getElementById("btn-hero-switch").textContent = s.short; updateHud(); }); g.appendChild(d); }); }
+  const syncPauseButton = () => { document.getElementById("btn-pause").textContent = state.paused ? "▶" : "Пауза"; };
+  const updateZoomButton = () => { document.getElementById("btn-zoom-reset").textContent = `${state.camZoom.toFixed(1)}x`; };
+  function updateHud() {
+    document.getElementById("hud-cycle").textContent = `Ц${state.cycle}/${MAX_CYCLES}`; document.getElementById("hud-wave").textContent = `В${state.wave}`;
+    const b = document.getElementById("hud-phase"); b.classList.remove("combat", "clearing");
+    b.textContent = state.finished ? "КОНЕЦ" : (state.phase === "SPAWNING" ? "СТАРТ" : (state.phase === "COMBAT" ? "БОЙ" : "ОТДЫХ"));
+    if (state.phase === "COMBAT") b.classList.add("combat"); if (state.phase === "CLEARING") b.classList.add("clearing");
+    document.getElementById("hud-aurum").textContent = `✦ ${state.aurum}`; document.getElementById("hud-horns").textContent = `🤘 ${state.horns}`;
+    const aliveS = state.summons.filter((s) => s.alive), ogre = aliveS.find((s) => s.kind === "ogre");
+    document.getElementById("summon-count").textContent = `Приз (${aliveS.length}/6)`; document.getElementById("summon-bar").style.width = `${(aliveS.length / 6) * 100}%`;
+    document.getElementById("summon-skels").textContent = `Скел: ${aliveS.filter((s) => s.kind === "skeleton").length}`;
+    document.getElementById("summon-ogre").textContent = ogre ? `Огр: ${Math.ceil(ogre.hp)}` : "Огр: нет";
+    document.getElementById("summon-soaked").textContent = `🛡 ${Math.round(state.cycleStats.ogreSoaked)}`;
+    state.heroes.forEach((h, i) => {
+      document.getElementById(`hero-card-${i}`).classList.toggle("dead", !h.alive); document.getElementById(`h-hp-${i}`).textContent = `${Math.ceil(h.hp)}`;
+      const pct = clamp(h.hp / h.maxHp, 0, 1); const bar = document.getElementById(`h-hpbar-${i}`); bar.style.width = `${pct * 100}%`; bar.style.backgroundColor = pct > 0.5 ? "#22c55e" : (pct > 0.25 ? "#eab308" : "#ef4444");
+      document.getElementById(`h-cd-${i}`).textContent = !h.alive ? "Пал" : "Готов"; document.getElementById(`h-dmg-${i}`).textContent = `⚔ ${Math.round(h.damageDealt)}`;
+    });
+  }
+  const buildReportText = () => {
+    const set3 = getSet3BonusMultiplier(state.equipped);
+    const earnedAurum = state.history.reduce((s, h) => s + (h.aurumEarned || 0), 0);
+    const earnedHorns = state.history.reduce((s, h) => s + (h.hornsEarned || 0), 0);
+    const lines = [
+      "TACTICAL SQUAD FOG",
+      `Цикл: ${state.cycle}/${MAX_CYCLES} | Волна: ${state.wave} | Остаток: ${state.aurum} ✦ / ${state.horns} 🤘 | Накоплено: ${earnedAurum} ✦ / ${earnedHorns} 🤘 | Убийств: ${state.cycleStats.killsTotal} | Сет 3/3: x${set3.toFixed(2)}`
+    ];
+    if (state.history.length > 0) {
+      lines.push("--- Прогоны ---");
+      state.history.forEach((h) => lines.push(`Ц${h.cycle}: В${h.waveReached} | Уб ${h.killsTotal} | +${h.aurumEarned} ✦ | +${h.hornsEarned} 🤘 | ${h.outcome}`));
+    }
+    return lines.join("\n");
+  };
+  async function copyTextFallback(text) {
+    const value = String(text ?? "");
+    try { if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") { await navigator.clipboard.writeText(value); return true; } } catch (_) {}
+    try {
+      const ta = document.createElement("textarea"); ta.value = value; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.top = "0"; ta.style.left = "-9999px"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      const ok = document.execCommand("copy"); document.body.removeChild(ta); return !!ok;
+    } catch (_) { return false; }
+  }
+  function setReportCopyStatus(msg, isError = false) { const el = document.getElementById("report-copy-status"); if (!el) return; el.textContent = msg; el.style.color = isError ? "#fca5a5" : "#86efac"; }
+  const openReportModal = () => { updateHud(); document.getElementById("report-text").textContent = buildReportText(); setReportCopyStatus(""); document.getElementById("report-modal").classList.add("open"); };
+  const closeReportModal = () => { document.getElementById("report-modal").classList.remove("open"); updateHud(); };
+  const clamp = (v, min, max) => v < min ? min : (v > max ? max : v);
+  function setTsfStatus(msg, isError = false) { const el = document.getElementById("tsf-status"); if (!el) return; el.textContent = msg; el.style.color = isError ? "#fca5a5" : "#94a3b8"; }
+  function bindEvents() {
+    window.addEventListener("resize", resizeCanvases);
+    canvas.addEventListener("pointerdown", (e) => { audio.unlock(); const r = canvas.getBoundingClientRect(); state.pointerTarget = screenToWorld(e.clientX - r.left, e.clientY - r.top); });
+    document.getElementById("btn-shop").addEventListener("click", () => { audio.unlock(); openShopModal(); });
+    document.getElementById("shop-close-btn").addEventListener("click", closeShopModal);
+    document.getElementById("shop-modal").addEventListener("click", (e) => { if (e.target.id === "shop-modal") closeShopModal(); });
+    document.getElementById("btn-auto-shop").addEventListener("click", () => { audio.unlock(); state.autoShop = !state.autoShop; renderShop(); });
+    document.getElementById("btn-auto").addEventListener("click", () => { state.autoControl = !state.autoControl; document.getElementById("btn-auto").textContent = state.autoControl ? "Авто" : "Ручн"; });
+    document.getElementById("btn-hero-switch").addEventListener("click", () => { state.autoControl = false; state.controlledHeroIndex = (state.controlledHeroIndex + 1) % state.heroes.length; document.getElementById("btn-hero-switch").textContent = state.heroes[state.controlledHeroIndex].short; });
+    document.getElementById("btn-speed").addEventListener("click", () => { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; state.simSpeed = SPEEDS[state.speedIndex]; document.getElementById("btn-speed").textContent = `${state.simSpeed}x`; });
+    document.getElementById("btn-cam").addEventListener("click", () => { state.camFollowSquad = !state.camFollowSquad; document.getElementById("btn-cam").textContent = state.camFollowSquad ? "Кам" : "Своб"; });
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => { state.camZoom = 1.0; updateZoomButton(); });
+    document.getElementById("btn-audio").addEventListener("click", () => { document.getElementById("btn-audio").textContent = audio.cycleMode(); });
+    document.getElementById("btn-pause").addEventListener("click", () => { if (!state.finished) { state.paused = !state.paused; syncPauseButton(); } });
+    document.getElementById("btn-radar").addEventListener("click", () => document.getElementById("radar-box").classList.toggle("hidden"));
+    document.getElementById("btn-reset").addEventListener("click", () => { startCycle(1, false); try { localStorage.removeItem(TSF_KEY); } catch (_) {} updateHud(); });
+    document.getElementById("btn-copy").addEventListener("click", async () => { updateHud(); const ok = await copyTextFallback(buildReportText()); setReportCopyStatus(ok ? "Отчёт и прогоны скопированы" : "Не удалось скопировать", !ok); });
+    document.getElementById("btn-report").addEventListener("click", openReportModal);
+    document.getElementById("cycle-toast").addEventListener("click", async () => { updateHud(); const ok = await copyTextFallback(buildReportText()); openReportModal(); setReportCopyStatus(ok ? "Отчёт и прогоны скопированы" : "Откройте текст для ручного копирования", !ok); });
+    document.getElementById("modal-close-btn").addEventListener("click", closeReportModal);
+    document.getElementById("modal-copy-btn").addEventListener("click", async () => { const ok = await copyTextFallback(document.getElementById("report-text").textContent); setReportCopyStatus(ok ? "Скопировано в буфер" : "Буфер недоступен", !ok); });
+    document.getElementById("btn-tsf-export").addEventListener("click", async () => { const res = await exportTsfSave(document.getElementById("tsf-io-textarea")); setTsfStatus(res.mode === "clipboard" ? `Скопировано (${res.length} симв.)` : `Выведено в поле (${res.length} симв.)`); });
+    document.getElementById("btn-tsf-import").addEventListener("click", () => { const ta = document.getElementById("tsf-io-textarea"); const res = importTsfSave(ta ? ta.value : ""); if (!res.ok) { setTsfStatus(res.reason === "limit" ? "Ошибка: лимит 20 000 символов" : "Ошибка: битый ввод", true); return; } document.getElementById("report-text").textContent = buildReportText(); setTsfStatus("Импортировано, бэкап в tsf_save_bak"); });
+  }
+  let lastFrame = 0, hudAccum = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(Math.max((now - (lastFrame || now)) / 1000, 0), 0.05); lastFrame = now;
+    const steps = (state.paused || state.finished) ? 0 : state.simSpeed;
+    for (let s = 0; s < steps; s++) { stepSimulation(dt); if (state.paused || state.finished) break; }
+    updateCamera(dt); audio.updateAmbient(dt); renderArena();
+    if ((hudAccum += dt) >= 0.08) { hudAccum = 0; updateHud(); }
+  }
+  function init() {
+    buildHeroCardsOnce(); bindEvents(); resizeCanvases(); startCycle(1, false);
+    try {
+      const raw = localStorage.getItem(TSF_KEY);
+      if (raw && raw.length <= TSF_IMPORT_MAX_LEN) {
+        const saved = sanitizeTsfSave(JSON.parse(raw));
+        state.aurum = saved.aurum; state.horns = saved.horns; state.upgrades = { ...saved.upgrades };
+        state.equipped = [...saved.equipped]; state.gear = saved.g; state.history = saved.j;
+        applyUpgradesToLivingHeroes();
+      }
+    } catch (_) {}
+    updateHud(); renderArena(); lastFrame = performance.now(); requestAnimationFrame(frame);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true }); else init();
+})();
+</script>
+</body>
+</html>
