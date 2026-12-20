@@ -1,0 +1,112 @@
+/* Tactical Squad Fog — styles.css (v2.1 + 5-Hero Grid) */
+:root {
+ --bg: #0b0e14;
+ --panel: #131823;
+ --panel-border: #242c3d;
+ --text: #e6e8ec;
+ --muted: #94a3b8;
+ --accent: #38bdf8;
+ --danger: #f87171;
+ --ok: #4ade80;
+ --rarity-common: #94A3B8;
+ --rarity-rare: #38BDF8;
+ --rarity-epic: #A855F7;
+ --rarity-legendary: #D4A017;
+ --rarity-mythic: #E11D48;
+ --hero-paladin: #3b82f6;
+ --hero-beatrice: #a855f7;
+ --hero-archer: #22c55e;
+ --hero-necromancer: #14b8a6;
+ --hero-julia: #e11d48;
+}
+
+* { box-sizing: border-box; }
+html, body {
+ margin: 0; padding: 0; height: 100%;
+ background: var(--bg); color: var(--text);
+ font-family: system-ui, -apple-system, sans-serif;
+ overflow: hidden; user-select: none;
+}
+
+#app {
+ display: flex; flex-direction: column;
+ height: 100vh; width: 100vw;
+}
+
+.topbar {
+ display: flex; align-items: center; justify-content: space-between;
+ gap: 8px; padding: 6px 10px;
+ background: var(--panel); border-bottom: 1px solid var(--panel-border);
+ font-size: 12px; flex-wrap: wrap;
+}
+.topbar .stats { display: flex; gap: 10px; align-items: center; }
+.topbar .controls { display: flex; gap: 6px; }
+button.btn {
+ background: #1e2636; color: var(--text);
+ border: 1px solid var(--panel-border); border-radius: 6px;
+ padding: 5px 10px; font-size: 12px; cursor: pointer;
+}
+button.btn:active { transform: scale(0.97); }
+button.btn.active { border-color: var(--accent); color: var(--accent); }
+
+.arena-wrap {
+ position: relative; flex: 1; min-height: 0; background: #04070c;
+}
+#arenaCanvas { width: 100%; height: 100%; display: block; }
+#radarCanvas {
+ position: absolute; right: 10px; top: 10px;
+ width: 140px; height: 98px;
+ border: 1px solid rgba(56, 189, 248, 0.45);
+ border-radius: 6px; background: rgba(4, 7, 12, 0.85);
+}
+
+/* 5-Hero Responsive Card Grid */
+.hero-bar {
+ display: grid;
+ grid-template-columns: repeat(5, minmax(0, 1fr));
+ gap: 6px; padding: 6px 8px;
+ background: var(--panel); border-top: 1px solid var(--panel-border);
+}
+.hero-card {
+ background: #0f141e; border: 1px solid var(--panel-border);
+ border-radius: 8px; padding: 6px; font-size: 11px;
+ display: flex; flex-direction: column; gap: 4px;
+ transition: border-color 0.15s ease;
+}
+.hero-card.dead { opacity: 0.45; filter: grayscale(0.8); }
+.hero-card[data-hero="paladin"] { border-top: 2px solid var(--hero-paladin); }
+.hero-card[data-hero="beatrice"] { border-top: 2px solid var(--hero-beatrice); }
+.hero-card[data-hero="archer"] { border-top: 2px solid var(--hero-archer); }
+.hero-card[data-hero="necromancer"] { border-top: 2px solid var(--hero-necromancer); }
+.hero-card[data-hero="julia"] { border-top: 2px solid var(--hero-julia); }
+
+.hero-head { display: flex; justify-content: space-between; font-weight: 600; }
+.bar { height: 6px; background: #1e2636; border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--ok); }
+.bar.energy > i { background: #f43f5e; }
+.slots { display: flex; gap: 3px; }
+.slot-dot { width: 8px; height: 8px; border-radius: 2px; background: #2b3447; }
+
+.modal-backdrop {
+ position: fixed; inset: 0; background: rgba(4, 7, 12, 0.78);
+ display: none; align-items: center; justify-content: center; z-index: 50;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+ background: var(--panel); border: 1px solid var(--panel-border);
+ border-radius: 10px; padding: 14px; width: min(92vw, 520px); max-height: 82vh; overflow: auto;
+}
+
+@media (max-width: 720px) {
+ .hero-bar {
+ grid-template-columns: repeat(3, minmax(0, 1fr));
+ }
+ .hero-card[data-hero="julia"] { grid-column: span 2; }
+ #radarCanvas { width: 108px; height: 76px; }
+}
+@media (max-width: 480px) {
+ .hero-bar {
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ }
+ .hero-card[data-hero="julia"] { grid-column: span 2; }
+}

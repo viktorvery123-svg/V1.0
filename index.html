@@ -1,35 +1,31 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tactical Squad Fog — Base</title>
-  <style>
-    html, body { margin: 0; padding: 0; height: 100%; background: #0d0f12; color: #e6e6e6; font-family: sans-serif; }
-    canvas { display: block; width: 100vw; height: 100vh; }
-  </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Tactical Squad Fog — v2.1</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <canvas id="game"></canvas>
-  <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    function loop() {
-      ctx.fillStyle = '#0d0f12';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#c8b68a';
-      ctx.font = '16px sans-serif';
-      ctx.fillText('Base canvas OK — attach Tactical Squad Fog build', 16, 36);
-      requestAnimationFrame(loop);
-    }
-    loop();
-  </script>
+  <div id="app">
+    <header class="topbar">
+      <div class="stats">
+        <span id="waveLabel">Волна 1</span>
+        <span id="cycleLabel">Цикл 1/5</span>
+        <span id="shardsLabel">Осколки: 0</span>
+      </div>
+      <div class="controls">
+        <button id="pauseBtn" class="btn" type="button">Пауза</button>
+        <button id="speedBtn" class="btn" type="button">1x</button>
+      </div>
+    </header>
+    <main class="arena-wrap">
+      <canvas id="arenaCanvas"></canvas>
+      <canvas id="radarCanvas"></canvas>
+    </main>
+    <footer id="heroBar" class="hero-bar"></footer>
+  </div>
+  <script src="simulation.js"></script>
+  <script src="tactics_guard.js"></script>
 </body>
 </html>
