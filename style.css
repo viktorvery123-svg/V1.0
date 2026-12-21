@@ -15,7 +15,6 @@
  --rarity-mythic: #E11D48;
  --hero-paladin: #3b82f6;
  --hero-beatrice: #a855f7;
- --hero-archer: #22c55e;
  --hero-necromancer: #14b8a6;
  --hero-julia: #e11d48;
 }
@@ -76,7 +75,6 @@ button.btn.active { border-color: var(--accent); color: var(--accent); }
 .hero-card.dead { opacity: 0.45; filter: grayscale(0.8); }
 .hero-card[data-hero="paladin"] { border-top: 2px solid var(--hero-paladin); }
 .hero-card[data-hero="beatrice"] { border-top: 2px solid var(--hero-beatrice); }
-.hero-card[data-hero="archer"] { border-top: 2px solid var(--hero-archer); }
 .hero-card[data-hero="necromancer"] { border-top: 2px solid var(--hero-necromancer); }
 .hero-card[data-hero="julia"] { border-top: 2px solid var(--hero-julia); }
 

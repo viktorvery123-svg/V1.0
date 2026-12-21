@@ -100,7 +100,6 @@
   const HERO_CFG = [
     { id: 'paladin', name: 'Паладин', color: '#f5c542', hp: 420, atk: 28, cdBase: 1.0, range: 46, speed: 78 },
     { id: 'beatrice', name: 'Беатрис', color: '#ff6b8b', hp: 310, atk: 44, cdBase: 0.85, range: 54, speed: 94 },
-    { id: 'archer', name: 'Лучница', color: '#6ee7b7', hp: 230, atk: 36, cdBase: 0.7, range: 195, speed: 98 },
     { id: 'necromancer', name: 'Некромант', color: '#c084fc', hp: 240, atk: 32, cdBase: 1.25, range: 165, speed: 76 },
     { id: 'julia', name: 'Юлия', color: '#38bdf8', hp: 270, atk: 38, cdBase: 0.9, range: 130, speed: 90 }
   ];
