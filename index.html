@@ -1,31 +1,32 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Tactical Squad Fog — v2.1</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tactical Squad Fog</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
       <div class="stats">
         <span id="waveLabel">Волна 1</span>
-        <span id="cycleLabel">Цикл 1/5</span>
         <span id="shardsLabel">Осколки: 0</span>
       </div>
       <div class="controls">
-        <button id="pauseBtn" class="btn" type="button">Пауза</button>
+        <button id="pauseBtn" class="btn" type="button" data-paused="0">Пауза</button>
         <button id="speedBtn" class="btn" type="button">1x</button>
       </div>
     </header>
-    <main class="arena-wrap">
-      <canvas id="arenaCanvas"></canvas>
-      <canvas id="radarCanvas"></canvas>
-    </main>
+
+    <div class="arena-wrap">
+      <canvas id="arenaCanvas" width="360" height="640" aria-label="Игровое поле"></canvas>
+      <canvas id="radarCanvas" width="140" height="98" aria-label="Радар"></canvas>
+    </div>
+
     <footer id="heroBar" class="hero-bar"></footer>
   </div>
-  <script src="simulation.js"></script>
-  <script src="tactics_guard.js"></script>
+
+  <script src="simulation.js" defer></script>
 </body>
 </html>

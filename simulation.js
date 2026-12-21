@@ -131,44 +131,51 @@
     }
   }
   function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nextW = Math.max(240, Math.floor(rect.width || canvas.clientWidth || window.innerWidth));
-    const nextH = Math.max(260, Math.floor(rect.height || canvas.clientHeight || window.innerHeight * 0.68));
-    const targetW = Math.floor(nextW * dpr);
-    const targetH = Math.floor(nextH * dpr);
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!canvas || !ctx) return;
 
-    const rrect = radar.getBoundingClientRect();
-    const rw = Math.max(72, Math.floor(rrect.width || radar.clientWidth || 96));
-    const rh = Math.max(72, Math.floor(rrect.height || radar.clientHeight || 96));
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const nextW = Math.max(240, Math.floor(rect.width || canvas.clientWidth || window.innerWidth));
+  const nextH = Math.max(260, Math.floor(rect.height || canvas.clientHeight || window.innerHeight * 0.68));
+
+  const targetW = Math.floor(nextW * dpr);
+  const targetH = Math.floor(nextH * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  let rw = 96;
+  let rh = 96;
+  if (radar && rctx) {
+    const rrect = radarCanvas.getBoundingClientRect();
+    rw = Math.max(72, Math.floor(rrect.width || radarCanvas.clientWidth || 96));
+    rh = Math.max(72, Math.floor(rrect.height || radarCanvas.clientHeight || 96));
     const targetRW = Math.floor(rw * dpr);
     const targetRH = Math.floor(rh * dpr);
-    if (radar.width !== targetRW || radar.height !== targetRH) {
+    if (radar.width !== targetRW || radarCanvas.height !== targetRH) {
       radar.width = targetRW;
       radar.height = targetRH;
     }
     rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const prevW = state.w;
-    const prevH = state.h;
-    state.w = nextW;
-    state.h = nextH;
-    state.rw = rw;
-    state.rh = rh;
-
-    if (state.heroes.length && (prevW !== nextW || prevH !== nextH)) {
-      const sx = nextW / Math.max(1, prevW);
-      const sy = nextH / Math.max(1, prevH);
-      for (const h of state.heroes) { h.x *= sx; h.y *= sy; }
-      for (const e of state.enemies) { e.x *= sx; e.y *= sy; }
-      clampEntities();
-    }
   }
+
+  const prevW = state.w;
+  const prevH = state.h;
+  state.w = nextW;
+  state.h = nextH;
+  state.rw = rw;
+  state.rh = rh;
+  if (state.heroes.length && (prevW !== nextW || prevH !== nextH)) {
+    const sx = nextW / Math.max(1, prevW);
+    const sy = nextH / Math.max(1, prevH);
+    for (const h of state.heroes) { h.x *= sx; h.y *= sy; }
+    for (const e of state.enemies) { e.x *= sx; e.y *= sy; }
+    clampEntities();
+  }
+}
   function spawnWave(waveNum) {
     state.enemies = [];
     const count = 14;
